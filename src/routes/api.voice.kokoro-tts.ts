@@ -64,7 +64,7 @@ async function kokoroTtsPost({ request }: { request: Request }) {
   }
 }
 
-export const Route = createFileRoute("/api/voice/kokoro-tts" as any)({
+export const Route = createFileRoute("/api/voice/kokoro-tts")({
   server: {
     handlers: {
       POST: kokoroTtsPost,
