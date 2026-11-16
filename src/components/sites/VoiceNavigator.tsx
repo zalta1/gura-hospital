@@ -71,15 +71,14 @@ function VoiceNavigatorInner({
   // Client tools bridge for booking and intake
   const clientTools = useMemo(() => {
     return createVoiceClientTools({
-      sessionId: sessionIdRef.current,
-      onFormPatch: (patch) => {
-        onFormContextChange?.(patch);
-      },
-      onBooked: () => {
+      getConversationId: () => sessionIdRef.current,
+      getSessionId: () => sessionIdRef.current,
+      getDoctorSlug: () => formContext?.doctorSlug ?? "",
+      onBookingSuccess: () => {
         bookedRef.current = true;
       },
     });
-  }, [onFormContextChange]);
+  }, [formContext?.doctorSlug]);
 
   const speakAgent = useCallback(
     async (text: string) => {
@@ -125,6 +124,12 @@ function VoiceNavigatorInner({
         lowered.includes("stroke") ||
         lowered.includes("suicid")
       ) {
+        // Really alert staff: writes an emergency_flags row (Supabase) and the local demo activity feed.
+        try {
+          await clientTools.flag_emergency({ reason: text });
+        } catch {
+          setError("Could not flag the emergency to staff. Please call 911 now.");
+        }
         await speakAgent(
           "Your message describes an emergency. Please hang up and dial 911 or visit the nearest emergency department immediately. I have flagged our on-call team.",
         );
@@ -169,7 +174,7 @@ function VoiceNavigatorInner({
 
       await speakAgent(reply);
     },
-    [speakAgent, onFormContextChange, onCallComplete],
+    [speakAgent, onFormContextChange, onCallComplete, clientTools],
   );
 
   useEffect(() => {
