@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import re
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
@@ -8,24 +8,15 @@ from sqlalchemy.orm import Session
 
 from app.agents.context import SessionContext
 from app.api.deps import get_current_context, require_roles
+from app.api.schemas_p1 import LabTransitionRequest
 from app.core.errors import AppError
 from app.db.models import LabOrder, Patient, Role
 from app.db.session import get_db
 from app.services import lab_status
+from app.services.actor import STAFF_ROLES, actor_name
+from app.services.phone import normalize_phone
 
 router = APIRouter(prefix="/labs", tags=["labs"])
-
-STAFF_ROLES = (Role.staff, Role.physician, Role.admin)
-
-
-def normalize_phone(phone: str) -> str:
-    """Strip spaces/dashes; convert Kenyan local `07..`/`01..` to `+2547..`/`+2541..`."""
-    p = re.sub(r"[\s\-()]", "", phone)
-    if p.startswith("0") and len(p) == 10:
-        return "+254" + p[1:]
-    if p.startswith("254"):
-        return "+" + p
-    return p
 
 
 def _patient_out(p: Patient) -> dict:
@@ -109,3 +100,17 @@ def labs_stuck(
     ctx: SessionContext = Depends(require_roles(*STAFF_ROLES)),
 ) -> dict:
     return {"labs": [lab_out(db, lab, staff_view=True) for lab in lab_status.stuck_labs(db, ctx.organization_id)]}
+
+
+@router.post("/{lab_id}/transition")
+def labs_transition(
+    lab_id: UUID,
+    body: LabTransitionRequest,
+    db: Session = Depends(get_db),
+    ctx: SessionContext = Depends(require_roles(*STAFF_ROLES)),
+) -> dict:
+    lab = db.get(LabOrder, lab_id)
+    if not lab or lab.organization_id != ctx.organization_id:
+        raise AppError("Lab order not found.", 404)
+    lab_status.transition(db, lab, body.to_status, actor_name(db, ctx), reason=body.reason)
+    return lab_out(db, lab, staff_view=True)

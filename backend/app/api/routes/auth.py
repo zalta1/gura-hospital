@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_context
 from app.api.schemas import DemoLoginRequest, LoginRequest, TokenResponse
+from app.api.schemas_p1 import PatientTokenRequest, PatientTokenResponse
+from app.core.rate_limit import limiter
+from app.services.phone import normalize_phone
 from app.agents.context import SessionContext
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -66,6 +69,35 @@ def demo_login(body: DemoLoginRequest, db: Session = Depends(get_db)) -> TokenRe
     if body.persona == "staff":
         role = Role.staff
     return _token_for(db, user, role)
+
+
+@router.post("/patient-token", response_model=PatientTokenResponse)
+def patient_token(body: PatientTokenRequest, request: Request, db: Session = Depends(get_db)) -> PatientTokenResponse:
+    """Patient self-service login: phone + Hospital ID (MRN) must belong to the same patient."""
+    hospital_id = body.hospital_id.strip()
+    client = request.client.host if request.client else "unknown"
+    limiter.check(f"patient-token:{client}", limit=20, window_seconds=300)
+    limiter.check(f"patient-token-mrn:{hospital_id.upper()}", limit=10, window_seconds=300)
+
+    phone = normalize_phone(body.phone)
+    candidates = db.scalars(select(Patient).where(Patient.mrn == hospital_id)).all()
+    patient = next((p for p in candidates if p.phone and normalize_phone(p.phone) == phone), None)
+    if patient is None:
+        # Same message whether the MRN or the phone was wrong: no enumeration.
+        raise AppError("Invalid phone number or Hospital ID.", 401)
+
+    token = create_access_token(
+        {
+            # Patients may have no User row; the patient id then stands in as the subject.
+            "sub": str(patient.user_id or patient.id),
+            "org": str(patient.organization_id),
+            "role": Role.patient.value,
+            "patient_id": str(patient.id),
+            "provider_id": None,
+            "auth": "patient_token",
+        }
+    )
+    return PatientTokenResponse(access_token=token, patient_id=patient.id, organization_id=patient.organization_id)
 
 
 @router.get("/me")

@@ -9,6 +9,8 @@ from app.agents.context import SessionContext
 from app.api.deps import require_roles
 from app.db.models import AgentAction, FollowUpMessage, FollowUpPlan, ReviewStatus, Role
 from app.db.session import get_db
+from app.services import engagements as engagement_service
+from app.services.actor import actor_name
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
@@ -114,6 +116,9 @@ def approve(
                     m.status = "sent"
                     m.sent_at = now
 
+    if action.tool_name == engagement_service.REVIEW_TOOL_NAME:
+        engagement_service.decide_from_review(db, action, True, actor_name(db, ctx))
+
     return {"ok": True}
 
 
@@ -158,5 +163,8 @@ def reject(
                 msg.status = "rejected"
         except (ValueError, TypeError):
             pass
+
+    if action.tool_name == engagement_service.REVIEW_TOOL_NAME:
+        engagement_service.decide_from_review(db, action, False, actor_name(db, ctx))
 
     return {"ok": True}
