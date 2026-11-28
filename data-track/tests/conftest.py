@@ -16,6 +16,14 @@ from app.models import ClinicSlot, Patient, utcnow  # noqa: E402
 H = {"X-Actor": "test:pytest"}
 
 
+@pytest.fixture(autouse=True)
+def _never_call_paid_api(monkeypatch):
+    """A real ANTHROPIC_API_KEY may be present in .env; tests must not spend money or depend on the network.
+    Tests that need the live code path patch `live_mode` and inject a fake LLM."""
+    from ai_layer import config
+    monkeypatch.setattr(config.settings, "ai_mode", "mock")
+
+
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app) as c:

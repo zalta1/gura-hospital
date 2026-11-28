@@ -300,3 +300,12 @@ class FeedbackIn(BaseModel):
     comment: str | None = None
     channel: Channel = "sms"
     returned_to_hospital: bool | None = None
+
+
+class FollowupCreate(BaseModel):
+    """Staff/AI-raised task, e.g. an emergency flag or a clinical callback."""
+    task_type: Literal["clinical_callback", "staff_review", "emergency_flag", "camp_call", "appointment_reminder"]
+    patient_id: str | None = None
+    channel: Literal["sms", "whatsapp", "call"] = "call"
+    due_in_minutes: int = Field(default=0, ge=0, le=60 * 24 * 14)
+    note: str | None = None

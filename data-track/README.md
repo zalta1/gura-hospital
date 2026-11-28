@@ -25,7 +25,8 @@ uvicorn app.main:app --reload --port 8010
 * API docs: http://127.0.0.1:8010/docs
 * Staff desk (stuck labs, follow-ups, funnel, lookup): http://127.0.0.1:8010/admin
 * Patient tracker ("Uber for labs", EN/Kiswahili): http://127.0.0.1:8010/track
-* Tests: `python -m pytest -q` (throwaway DB, 9 tests)
+* AI layer (Claude: booking intake, result-status assistant, check-ins, clinician brief): `uvicorn ai_layer.app:app --port 8020`, docs at http://127.0.0.1:8020/docs - see `docs/AI.md`
+* Tests: `python -m pytest -q` (throwaway DB, 38 tests)
 
 **Postgres instead of SQLite:** set `DATABASE_URL=postgresql+psycopg://user:pw@host/db` in
 `data-track/.env`, `pip install "psycopg[binary]"`, re-run the load + seed. Same code, no changes.

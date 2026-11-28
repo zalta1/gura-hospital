@@ -50,7 +50,7 @@ def wipe(db) -> None:
     db.execute(delete(LabOrder).where(LabOrder.id.in_(demo_orders)))
     db.execute(delete(BookingRequest))
     db.execute(delete(ClinicSlot))
-    db.execute(delete(FollowupTask).where(FollowupTask.message_template.in_(["post_visit_checkin", "appointment_reminder", "clinical_callback"])))
+    db.execute(delete(FollowupTask).where(FollowupTask.message_template.in_(["post_visit_checkin", "appointment_reminder", "clinical_callback", "emergency_flag", "staff_review"])))
     db.execute(delete(EngagementLog))
     db.execute(delete(Visit).where(Visit.synthea_encounter_id.is_(None)))
     db.commit()

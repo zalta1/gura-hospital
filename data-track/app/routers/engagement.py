@@ -13,6 +13,7 @@ from ..schemas import (
     EngagementOut,
     FeedbackIn,
     FollowupComplete,
+    FollowupCreate,
     FollowupOut,
 )
 
@@ -55,6 +56,20 @@ def due_followups(include_future_hours: int = 0, task_type: str | None = None, l
     if task_type:
         stmt = stmt.where(FollowupTask.task_type == task_type)
     return db.scalars(stmt).all()
+
+
+@router.post("/followups", response_model=FollowupOut, status_code=201)
+def create_followup(body: FollowupCreate, db: Session = Depends(get_db), actor: Actor = Depends(get_actor)):
+    """Raise a task for staff (used by the AI to flag emergencies / request a callback)."""
+    from datetime import timedelta
+    t = FollowupTask(task_type=body.task_type, patient_id=body.patient_id, channel=body.channel,
+                     due_at=utcnow() + timedelta(minutes=body.due_in_minutes), message_template=body.task_type)
+    db.add(t)
+    db.flush()
+    audit.record(db, actor=actor.name, actor_role=actor.role, action="followup.create", entity_type="followup",
+                 entity_id=t.id, detail={"type": body.task_type, "note": body.note})
+    db.commit()
+    return t
 
 
 @router.post("/followups/{task_id}/complete", response_model=FollowupOut)
