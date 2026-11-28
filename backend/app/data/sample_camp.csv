@@ -1,0 +1,7 @@
+name,phone,dob,reason,risk,language
+Grace Wanjiku,0722 345 678,1968-04-02,RBS 16.8 mmol/L,high,en
+Omar Hassan,0711 222 333,1975-09-19,BP 178/112,high,sw
+Lucy Atieno,0733 456 789,,BP 152/96,medium,en
+Paul Kiprono,0700 111 222,1982-01-30,RBS 9.4 mmol/L,medium,sw
+,0712 000 000,,,,en
+Susan Njeri,0745 678 901,1990-06-11,BP 148/94,low,en
