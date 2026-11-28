@@ -28,3 +28,37 @@ export function initials(name: string): string {
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 }
+
+/** Human labels for emergency categories from app/ai_layer/rules.py detect_emergency. */
+export const SAFETY_FLAG_LABELS: Record<string, string> = {
+  breathing: "breathing",
+  chest_pain: "chest pain",
+  unconscious: "unconscious",
+  seizure: "seizure",
+  bleeding: "bleeding",
+  stroke: "stroke signs",
+  self_harm: "self-harm",
+  poison_overdose: "poison / overdose",
+  airway_allergy: "airway / allergy",
+  infant_danger: "infant danger signs",
+  pregnancy_danger: "pregnancy danger signs",
+};
+
+export function safetyFlagLabel(code: string): string {
+  return SAFETY_FLAG_LABELS[code] ?? code.replace(/^emergency_/, "").replace(/_/g, " ");
+}
+
+/** Split a line on **bold** markers into segments for rendering. Unclosed markers stay literal. */
+export function splitBold(line: string): { text: string; bold: boolean }[] {
+  const out: { text: string; bold: boolean }[] = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line))) {
+    if (m.index > last) out.push({ text: line.slice(last, m.index), bold: false });
+    out.push({ text: m[1], bold: true });
+    last = m.index + m[0].length;
+  }
+  if (last < line.length) out.push({ text: line.slice(last), bold: false });
+  return out;
+}

@@ -6,12 +6,16 @@ import {
   answer,
   answerLabel,
   back,
+  canSkip,
   currentQuestion,
   isComplete,
   optionsFor,
   progress,
+  skip,
   startFlow,
+  TEXT_ANSWER_MAX,
 } from "./wellness-flow.ts";
+import { safetyFlagLabel, splitBold } from "./format.ts";
 
 describe("care wellness flow", () => {
   it("walks every question in order and completes", () => {
@@ -21,6 +25,9 @@ describe("care wellness flow", () => {
     assert.equal(currentQuestion(s)?.id, "pain");
     s = answer(s, 7);
     for (const v of ["no", "no", "no", "no", "yes"]) s = answer(s, v);
+    assert.equal(currentQuestion(s)?.id, "notes");
+    assert.ok(!isComplete(s));
+    s = answer(s, "  Feeling dizzy at night  ");
     assert.ok(isComplete(s));
     assert.equal(currentQuestion(s), null);
     assert.deepEqual(s.answers, {
@@ -31,6 +38,7 @@ describe("care wellness flow", () => {
       chest_pain: "no",
       fainting: "no",
       medicines: "yes",
+      notes: "Feeling dizzy at night",
     });
   });
 
@@ -59,6 +67,37 @@ describe("care wellness flow", () => {
     assert.deepEqual(optionsFor(choice).map((o) => o.label), ["Better", "Worse"]);
     const yn = FALLBACK_QUESTIONS.find((q) => q.id === "fever")!;
     assert.equal(answerLabel(yn, "yes"), "Yes");
-    assert.deepEqual(progress(startFlow(FALLBACK_QUESTIONS)), { step: 1, total: 7 });
+    assert.deepEqual(progress(startFlow(FALLBACK_QUESTIONS)), { step: 1, total: 8 });
+  });
+
+  it("text question is optional: skip, blank rejected, trimmed and capped", () => {
+    const notes = FALLBACK_QUESTIONS.find((q) => q.id === "notes")!;
+    assert.equal(notes.type, "text");
+    assert.ok(notes.text_sw);
+    assert.deepEqual(optionsFor(notes), []);
+    let s = startFlow([FALLBACK_QUESTIONS[0], notes]);
+    assert.ok(!canSkip(s));
+    assert.equal(skip(s), s);
+    s = answer(s, "same");
+    assert.ok(canSkip(s));
+    assert.equal(answer(s, "   "), s);
+    assert.equal(answer(s, 3), s);
+    const skipped = skip(s);
+    assert.ok(isComplete(skipped));
+    assert.deepEqual(skipped.answers, { feeling: "same" });
+    assert.equal(answerLabel(notes, skipped.answers.notes ?? ""), "Skipped");
+    assert.deepEqual(back(skipped).answers, { feeling: "same" });
+    const long = answer(s, "x".repeat(TEXT_ANSWER_MAX + 50));
+    assert.equal(String(long.answers.notes).length, TEXT_ANSWER_MAX);
+  });
+
+  it("formats safety flags and bold brief text", () => {
+    assert.equal(safetyFlagLabel("chest_pain"), "chest pain");
+    assert.equal(safetyFlagLabel("emergency_new_thing"), "new thing");
+    assert.deepEqual(splitBold("**Name:** Amina"), [
+      { text: "Name:", bold: true },
+      { text: " Amina", bold: false },
+    ]);
+    assert.deepEqual(splitBold("plain **open"), [{ text: "plain **open", bold: false }]);
   });
 });

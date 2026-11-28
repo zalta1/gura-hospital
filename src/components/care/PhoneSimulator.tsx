@@ -11,11 +11,14 @@ import {
   answer,
   answerLabel,
   back,
+  canSkip,
   currentQuestion,
   isComplete,
   optionsFor,
   progress,
+  skip,
   startFlow,
+  TEXT_ANSWER_MAX,
   type FlowState,
 } from "@/lib/care/wellness-flow";
 
@@ -108,6 +111,7 @@ export function PhoneSimulator({ me, messages }: { me: CareMe | undefined; messa
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [flow, setFlow] = useState<FlowState | null>(null);
+  const [freeText, setFreeText] = useState("");
   const [thanks, setThanks] = useState<{ body: string; at: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -160,6 +164,7 @@ export function PhoneSimulator({ me, messages }: { me: CareMe | undefined; messa
     const qs = questions.data && questions.data.length ? questions.data : FALLBACK_QUESTIONS;
     submit.reset();
     setThanks(null);
+    setFreeText("");
     setFlow(startFlow(qs));
   }
 
@@ -267,7 +272,52 @@ export function PhoneSimulator({ me, messages }: { me: CareMe | undefined; messa
                   </button>
                 </span>
               </div>
-              <div className={cn("flex flex-wrap gap-1.5", q.type === "scale" && "grid grid-cols-6")}>
+              {q.type === "text" ? (
+                <form
+                  className="space-y-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!freeText.trim()) return;
+                    setFlow(answer(flow, freeText));
+                    setFreeText("");
+                  }}
+                >
+                  <label htmlFor="care-wellness-text" className="sr-only">
+                    {q.text}
+                  </label>
+                  <textarea
+                    id="care-wellness-text"
+                    value={freeText}
+                    onChange={(e) => setFreeText(e.target.value)}
+                    maxLength={TEXT_ANSWER_MAX}
+                    rows={2}
+                    placeholder="Type here (optional) · Andika hapa (si lazima)"
+                    className="w-full resize-none rounded-xl border border-black/10 bg-white px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    {canSkip(flow) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFreeText("");
+                          setFlow(skip(flow));
+                        }}
+                        className="rounded-full border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-black/5"
+                      >
+                        Skip <span className="text-[10px] opacity-70">/ Ruka</span>
+                      </button>
+                    ) : null}
+                    <button
+                      type="submit"
+                      disabled={!freeText.trim()}
+                      className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-40"
+                    >
+                      <Send className="size-3" /> Send <span className="text-[10px] opacity-70">/ Tuma</span>
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+              <div className={cn("flex flex-wrap gap-1.5", q.type === "scale" && "grid grid-cols-6", q.type === "text" && "hidden")}>
                 {optionsFor(q).map((o) => (
                   <button
                     key={String(o.value)}
