@@ -384,6 +384,8 @@ export default defineConfig({
     // Windows resolves localhost to 127.0.0.1 first; default Vite bind was IPv6-only (::1).
     host: true,
     strictPort: true,
+    // Allow Cloudflare quick tunnels for the hackathon demo link.
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api": {
         target: process.env["VITE_API_PROXY"] ?? "http://127.0.0.1:8000",
