@@ -97,6 +97,9 @@ function LoginPage() {
             <p>Doctors: firstname.lastname@gurahospital.demo (see Admin → Demo accounts)</p>
             <p>Password: DemoGura2026!</p>
           </div>
+          <a href="/care" className="block text-center text-sm font-semibold text-primary hover:underline">
+            Care Connect demo →
+          </a>
         </form>
       </div>
     </div>

@@ -61,7 +61,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (!headers.has("Content-Type") && init.body) {
     headers.set("Content-Type", "application/json");
   }
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  // Callers (e.g. Care Connect) may pass their own Authorization; don't clobber it.
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!res.ok) throw new Error(await parseError(res));

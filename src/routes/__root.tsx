@@ -134,6 +134,8 @@ function RootComponent() {
     pathname.startsWith("/admin") ||
     pathname.startsWith("/doctor") ||
     pathname.startsWith("/patient") ||
+    pathname === "/care" ||
+    pathname.startsWith("/care/") ||
     pathname === "/login";
 
   return (

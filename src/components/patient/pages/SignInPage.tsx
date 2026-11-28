@@ -48,6 +48,9 @@ export function SignInPage() {
           <p className="text-xs text-muted-foreground">
             UnitedHealthcare · Cardiology with Dr. Amara Velloso. This demo is separate from staff sign-in.
           </p>
+          <a href="/care" className="block text-center text-sm font-semibold text-primary hover:underline">
+            Care Connect demo →
+          </a>
         </div>
       </div>
     </div>
