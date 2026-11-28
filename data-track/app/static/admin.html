@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gura - Reception & Outreach desk</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1d2433; --mute:#6b7385; --line:#e5e1d8;
+          --red:#c0392b; --amber:#b9770e; --green:#1e8449; --blue:#1f5fa8; --gold:#b08d2f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#1d2433; color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; border-bottom:3px solid var(--gold); }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header .sp { flex:1; } header small { color:#b8bfd0; }
+  main { padding:20px 24px; max-width:1300px; margin:auto; display:grid; gap:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .kpi b { font-size:26px; display:block; } .kpi span { color:var(--mute); font-size:12px; }
+  .kpi.bad b { color:var(--red); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  section h2 { margin:0; padding:12px 16px; font-size:14px; border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:center; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; } @media(max-width:1000px){ .cols{grid-template-columns:1fr;} }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:8px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+  tr:last-child td { border-bottom:0; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+  .red { background:#fbe3e0; color:var(--red); } .amber { background:#fbefd5; color:var(--amber); }
+  .green { background:#dff3e6; color:var(--green); } .blue { background:#e0ecf8; color:var(--blue); }
+  .empty { padding:18px 16px; color:var(--mute); }
+  .funnel { display:flex; gap:6px; padding:14px 16px; align-items:flex-end; }
+  .funnel div { flex:1; background:#e0ecf8; border-radius:4px 4px 0 0; text-align:center; padding:6px 2px; min-height:40px; }
+  .funnel b { display:block; font-size:18px; } .funnel span { font-size:11px; color:var(--mute); }
+  input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gura Hospital &middot; Reception &amp; Outreach desk</h1><span class="sp"></span>
+  <small id="stamp">loading...</small>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <section>
+    <h2>Look up a patient's result <input id="q" placeholder="Hospital ID, phone or name" size="30"> <input id="qdob" type="date" title="Date of birth"></h2>
+    <div id="lookup" class="empty">Type a hospital ID (e.g. GH-000012), a phone number, or a name + date of birth.</div>
+  </section>
+  <section>
+    <h2>&#128308; Stuck lab results <small style="font-weight:400;color:var(--mute)">no update past the stage limit</small></h2>
+    <div id="stuck"></div>
+  </section>
+  <div class="cols">
+    <section><h2>Pending follow-ups (due within 24h)</h2><div id="follow"></div></section>
+    <section><h2>Camp referral funnel</h2><div id="funnel"></div></section>
+  </div>
+</main>
+<script>
+const api = location.origin;
+const H = { "X-Actor": "staff:reception-ui" };
+const j = async (p) => (await fetch(api + p, { headers: H })).json();
+const ago = (m) => m >= 1440 ? Math.floor(m/1440)+"d "+Math.floor(m%1440/60)+"h" : m >= 60 ? Math.floor(m/60)+"h "+(m%60)+"m" : m+"m";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+function table(cols, rows, empty) {
+  if (!rows.length) return `<div class="empty">${empty}</div>`;
+  return `<table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+}
+
+async function refresh() {
+  const [s, stuck, fol] = await Promise.all([j("/dashboard/summary"), j("/dashboard/stuck-labs"), j("/dashboard/pending-followups?limit=30")]);
+  const f = s.referrals;
+  document.getElementById("kpis").innerHTML = [
+    ["Active lab orders", s.labs.active, ""], ["Stuck labs", s.labs.stuck, s.labs.stuck ? "bad" : ""],
+    ["Result ready, not collected", s.labs.by_status.ready, ""], ["Bookings awaiting staff", s.bookings.awaiting_staff, ""],
+    ["Follow-ups due now", s.followups.due_now, s.followups.due_now ? "bad" : ""],
+    ["Camp referrals still waiting", f.still_waiting, ""],
+    ["Avg patient rating", s.feedback.avg_rating ?? "-", ""],
+  ].map(k => `<div class="kpi ${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join("");
+
+  document.getElementById("stuck").innerHTML = table([
+    ["Order", r => `<b>${esc(r.order_no)}</b>${r.priority === "urgent" ? ' <span class="pill red">URGENT</span>' : ""}`],
+    ["Patient", r => `${esc(r.patient)}<br><small>${esc(r.mrn)} &middot; ${esc(r.phone)}</small>`],
+    ["Test", r => esc(r.test)], ["Stage", r => `<span class="pill amber">${esc(r.status)}</span>`],
+    ["Stuck for", r => `<b style="color:var(--red)">${ago(r.minutes_in_stage)}</b><br><small>limit ${ago(r.limit_minutes)}</small>`],
+    ["Who can help", r => esc(r.desk)],
+  ], stuck, "No stuck results right now.");
+
+  document.getElementById("follow").innerHTML = table([
+    ["Task", r => `${esc(r.type.replaceAll("_"," "))} <span class="pill blue">${esc(r.channel)}</span>`],
+    ["Who", r => `${esc(r.patient ?? "-")}<br><small>${esc(r.phone ?? "")}</small>`],
+    ["Due", r => r.overdue ? '<span class="pill red">overdue</span>' : new Date(r.due_at).toLocaleString()],
+  ], fol, "Nothing pending.");
+
+  const st = f.by_status;
+  document.getElementById("funnel").innerHTML = `<div class="funnel">` +
+    [["referred", "Waiting"], ["contacted", "Contacted"], ["booked", "Booked"], ["attended", "Attended"], ["no_show", "No-show"]]
+      .map(([k, l]) => `<div><b>${st[k] ?? 0}</b><span>${l}</span></div>`).join("") + `</div>
+    <div style="padding:0 16px 14px;color:var(--mute)">${f.total_referred} referred &middot; contact rate ${(f.contact_rate*100).toFixed(0)}% &middot; show rate ${(f.show_rate*100).toFixed(0)}%</div>`;
+  document.getElementById("stamp").textContent = "updated " + new Date().toLocaleTimeString();
+}
+
+let t;
+async function lookup() {
+  const q = document.getElementById("q").value.trim(), dob = document.getElementById("qdob").value;
+  const box = document.getElementById("lookup");
+  if (!q) return;
+  const p = new URLSearchParams();
+  if (/^GH-/i.test(q)) p.set("mrn", q); else if (/^[+\d][\d\s+-]{6,}$/.test(q)) p.set("phone", q); else p.set("name", q);
+  if (dob) p.set("dob", dob);
+  const r = await j("/labs/lookup?" + p);
+  if (!r.patient) { box.innerHTML = `<div class="empty">${esc(r.message || "No match")} (${r.confidence})</div>`; return; }
+  box.innerHTML = `<div style="padding:10px 16px"><b>${esc(r.patient.first_name)} ${esc(r.patient.last_name)}</b> &middot; ${esc(r.patient.mrn)} &middot; DOB ${r.patient.dob}</div>` +
+    (r.orders.length ? r.orders.map(o => `<div style="padding:8px 16px;border-top:1px solid var(--line)">
+      <b>${esc(o.test_name)}</b> <span class="pill ${o.stuck ? "red" : o.status === "ready" ? "green" : "blue"}">${esc(o.status_label)}</span>
+      ${o.stuck ? '<span class="pill red">STUCK</span>' : ""}<br>
+      <small>${esc(o.patient_message)} Last updated ${ago(o.minutes_in_stage)} ago &middot; ${esc(o.current_desk)}</small></div>`).join("")
+      : `<div class="empty">${esc(r.message)}</div>`);
+}
+document.getElementById("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(lookup, 400); });
+document.getElementById("qdob").addEventListener("change", lookup);
+refresh(); setInterval(refresh, 15000);
+</script>
+</body>
+</html>

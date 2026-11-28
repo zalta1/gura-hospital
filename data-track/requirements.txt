@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+pydantic-settings
+python-multipart
+rapidfuzz
+pandas
+pyarrow
+fsspec
+aiohttp
+requests
+pytest
+httpx

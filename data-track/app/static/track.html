@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track my lab result - Gura Hospital</title>
+<style>
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; background:#f6f4ef; color:#1d2433; }
+  .wrap { max-width:520px; margin:auto; padding:18px; }
+  h1 { font-size:20px; margin:6px 0 2px; } .mute { color:#6b7385; font-size:13px; }
+  form { background:#fff; border:1px solid #e5e1d8; border-radius:10px; padding:14px; display:grid; gap:10px; margin:14px 0; }
+  input,button,select { font:inherit; padding:10px; border:1px solid #d5d0c4; border-radius:8px; }
+  button { background:#1d2433; color:#fff; border:0; font-weight:600; cursor:pointer; }
+  .card { background:#fff; border:1px solid #e5e1d8; border-radius:10px; padding:14px; margin:12px 0; }
+  .steps { list-style:none; padding:0; margin:12px 0 0; }
+  .steps li { position:relative; padding:0 0 14px 28px; }
+  .steps li::before { content:""; position:absolute; left:4px; top:5px; width:12px; height:12px; border-radius:50%; background:#d5d0c4; }
+  .steps li::after { content:""; position:absolute; left:9px; top:19px; width:2px; height:calc(100% - 14px); background:#e5e1d8; }
+  .steps li:last-child::after { display:none; }
+  .steps li.done::before { background:#1e8449; } .steps li.current::before { background:#1f5fa8; box-shadow:0 0 0 4px #e0ecf8; }
+  .steps li.current { font-weight:600; } .steps small { display:block; font-weight:400; color:#6b7385; }
+  .flag { background:#fbe3e0; color:#c0392b; padding:8px 10px; border-radius:8px; font-size:14px; margin-top:8px; }
+  .ready { background:#dff3e6; color:#1e8449; padding:8px 10px; border-radius:8px; margin-top:8px; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Where is my result?</h1>
+  <div class="mute">Gura Hospital &middot; Tafuta matokeo yako</div>
+  <form id="f">
+    <input id="id" placeholder="Hospital ID (GH-000012) or phone number / Nambari ya simu" required>
+    <input id="dob" type="date" title="Date of birth / Tarehe ya kuzaliwa">
+    <select id="lang"><option value="en">English</option><option value="sw">Kiswahili</option></select>
+    <button>Check status / Angalia</button>
+  </form>
+  <div id="out"></div>
+</div>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+document.getElementById("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = document.getElementById("id").value.trim(), dob = document.getElementById("dob").value;
+  const sw = document.getElementById("lang").value === "sw";
+  const p = new URLSearchParams();
+  if (/^GH-/i.test(v)) p.set("mrn", v); else p.set("phone", v);
+  if (dob) p.set("dob", dob);
+  const r = await (await fetch("/labs/lookup?" + p, { headers: { "X-Actor": "patient:web" } })).json();
+  const out = document.getElementById("out");
+  if (!r.patient) { out.innerHTML = `<div class="card">${esc(r.message || "No match found.")}</div>`; return; }
+  if (!r.orders.length) { out.innerHTML = `<div class="card">${esc(r.message)}</div>`; return; }
+  out.innerHTML = r.orders.map(o => `<div class="card"><b>${esc(o.test_name)}</b>
+    <div class="mute">${esc(o.order_no)}</div>
+    ${o.status === "ready" ? `<div class="ready">${esc(sw ? o.patient_message_sw : o.patient_message)}</div>`
+      : `<div style="margin-top:6px">${esc(sw ? o.patient_message_sw : o.patient_message)}</div>`}
+    <ul class="steps">${o.timeline.map(s => `<li class="${s.state}">${esc(sw ? s.label_sw : s.label)}
+      <small>${s.at ? new Date(s.at).toLocaleString() : ""}</small></li>`).join("")}</ul>
+    <div class="mute">${sw ? "Imesasishwa" : "Last updated"}: ${new Date(o.status_updated_at).toLocaleString()}</div></div>`).join("");
+});
+</script>
+</body>
+</html>
