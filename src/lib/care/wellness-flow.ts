@@ -25,7 +25,16 @@ export const FALLBACK_QUESTIONS: WellnessQuestion[] = [
   { id: "chest_pain", text: "Do you have chest pain?", text_sw: "Una maumivu ya kifua?", type: "yesno" },
   { id: "fainting", text: "Have you fainted or felt confused?", text_sw: "Umezimia au kuchanganyikiwa?", type: "yesno" },
   { id: "medicines", text: "Are you taking your medicines as prescribed?", text_sw: "Unatumia dawa zako kama ulivyoelekezwa?", type: "yesno" },
+  {
+    id: "notes",
+    text: "Anything else you want your doctor to know? (optional)",
+    text_sw: "Kuna jambo lingine ungependa daktari wako ajue? (si lazima)",
+    type: "text",
+  },
 ];
+
+/** Max characters kept from a free-text answer. */
+export const TEXT_ANSWER_MAX = 500;
 
 const YES_NO: NormalizedOption[] = [
   { value: "yes", label: "Yes", label_sw: "Ndiyo" },
@@ -43,6 +52,7 @@ function normalizeOption(o: WellnessOption): NormalizedOption {
 
 /** Options to render as chips for a question (scale → 0..10, yesno → yes/no). */
 export function optionsFor(q: WellnessQuestion): NormalizedOption[] {
+  if (q.type === "text") return [];
   if (q.type === "scale") {
     return Array.from({ length: 11 }, (_, i) => ({ value: i, label: String(i) }));
   }
@@ -71,6 +81,7 @@ export function isComplete(s: FlowState): boolean {
 }
 
 export function isValidAnswer(q: WellnessQuestion, value: WellnessAnswer): boolean {
+  if (q.type === "text") return typeof value === "string" && value.trim().length > 0;
   if (q.type === "scale") {
     return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10;
   }
@@ -81,7 +92,19 @@ export function isValidAnswer(q: WellnessQuestion, value: WellnessAnswer): boole
 export function answer(s: FlowState, value: WellnessAnswer): FlowState {
   const q = currentQuestion(s);
   if (!q || !isValidAnswer(q, value)) return s;
-  return { ...s, index: s.index + 1, answers: { ...s.answers, [q.id]: value } };
+  const v = q.type === "text" ? String(value).trim().slice(0, TEXT_ANSWER_MAX) : value;
+  return { ...s, index: s.index + 1, answers: { ...s.answers, [q.id]: v } };
+}
+
+/** Whether the current question may be skipped (free-text questions are optional). */
+export function canSkip(s: FlowState): boolean {
+  return currentQuestion(s)?.type === "text";
+}
+
+/** Skip an optional (text) question: advance without recording an answer. */
+export function skip(s: FlowState): FlowState {
+  if (!canSkip(s)) return s;
+  return { ...s, index: s.index + 1 };
 }
 
 /** Step back one question, dropping its previous answer. */
@@ -100,6 +123,7 @@ export function progress(s: FlowState): { step: number; total: number } {
 /** Human label for an answer (used for the patient's own reply bubble). */
 export function answerLabel(q: WellnessQuestion, value: WellnessAnswer): string {
   if (q.type === "scale") return `${value} / 10`;
+  if (q.type === "text") return String(value).trim() || "Skipped";
   const opt = optionsFor(q).find((o) => String(o.value) === String(value));
   return opt ? opt.label : String(value);
 }

@@ -8,6 +8,7 @@
 import { apiFetch } from "@/lib/api";
 import type {
   CareAlert,
+  ClinicianBrief,
   CareMe,
   CareMessage,
   DemoDoctor,
@@ -111,6 +112,8 @@ export const submitWellness = (answers: Record<string, WellnessAnswer>) =>
 export const getDoctorPatients = () => doctorFetch<DoctorPatientRow[]>("/care/doctor/patients");
 export const getDoctorPatient = (patientId: string) =>
   doctorFetch<DoctorPatientDetail>(`/care/doctor/patients/${encodeURIComponent(patientId)}`);
+export const getClinicianBrief = (patientId: string) =>
+  doctorFetch<ClinicianBrief>(`/care/doctor/patients/${encodeURIComponent(patientId)}/brief`);
 export const sendDoctorMessage = (patientId: string, body: string) =>
   doctorFetch<CareMessage>(`/care/doctor/patients/${encodeURIComponent(patientId)}/messages`, post({ body }));
 export const requestAiDraft = (patientId: string) =>
