@@ -10,6 +10,7 @@ from app.core.rate_limit import limiter
 from app.db.base import Base
 from app.db.session import engine
 from app.jobs.runner import start_scheduler
+from app.services.engagements import ensure_delivery_columns
 
 
 @asynccontextmanager
@@ -19,6 +20,7 @@ async def lifespan(_: FastAPI):
     # In production/staging, database schema must be managed strictly via Alembic migrations.
     if settings.environment.lower() in ("local", "dev", "development", "test"):
         Base.metadata.create_all(bind=engine)
+        ensure_delivery_columns(engine)  # add engagement delivery columns to pre-existing dev DBs
     start_scheduler()
     yield
 

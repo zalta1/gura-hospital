@@ -1,17 +1,44 @@
-"""Engagement approval: staff decide; nothing is sent from here (Person 2 sends approved rows)."""
+"""Engagement approval: staff decide; only an approved engagement is dispatched (app/messaging, fake SMS)."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.db.models import AgentAction, EngagementLog, EngagementStatus, ReviewStatus
+from app.messaging import service as messaging
 
 REVIEW_TOOL_NAME = "outbound_engagement"
+
+_DELIVERY_COLUMNS = {
+    "provider": "VARCHAR(40)",
+    "provider_message_id": "VARCHAR(80)",
+    "sent_at": "TIMESTAMP",
+    "delivery_error": "TEXT",
+    "delivery_attempts": "INTEGER DEFAULT 0",
+}
+
+
+def ensure_delivery_columns(engine: Engine) -> None:
+    """Dev convenience: create_all never alters an existing engagement_logs table, so add the
+    delivery columns to databases created before they existed. Idempotent; no-op if table missing."""
+    insp = inspect(engine)
+    if "engagement_logs" not in insp.get_table_names():
+        return
+    existing = {c["name"] for c in insp.get_columns("engagement_logs")}
+    missing = [(n, t) for n, t in _DELIVERY_COLUMNS.items() if n not in existing]
+    if not missing:
+        return
+    with engine.begin() as conn:
+        for name, ddl in missing:
+            if name == "sent_at" and engine.dialect.name == "postgresql":
+                ddl = "TIMESTAMP WITH TIME ZONE"
+            conn.execute(text(f"ALTER TABLE engagement_logs ADD COLUMN {name} {ddl}"))
 
 
 def review_action_for(db: Session, engagement: EngagementLog) -> AgentAction | None:
@@ -48,7 +75,18 @@ def decide(
             action.reviewed_by = reviewer_user_id
             action.reviewed_at = now
     db.flush()
+    if approve:
+        # Staff approved: hand it to the messaging service now. A provider failure leaves it
+        # `approved` with delivery_error set; the scheduler or POST /engagements/{id}/send retries.
+        messaging.dispatch_engagement(db, engagement)
     return engagement
+
+
+def retry_send(db: Session, engagement: EngagementLog) -> EngagementLog:
+    """Manual retry for an approved outbound engagement whose delivery failed."""
+    if not messaging.is_dispatchable(engagement):
+        raise AppError(f"Engagement is {engagement.status.value}; only approved outbound text messages can be sent.", 409)
+    return messaging.dispatch_engagement(db, engagement)
 
 
 def decide_from_review(db: Session, action: AgentAction, approve: bool, actor: str) -> None:

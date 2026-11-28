@@ -111,6 +111,9 @@ def _lab(
 def seed_p1(now: datetime | None = None) -> None:
     seed_base()  # org + staff accounts; returns early if already present
     Base.metadata.create_all(bind=engine)
+    from app.services.engagements import ensure_delivery_columns
+
+    ensure_delivery_columns(engine)  # older dev DBs: add engagement delivery columns
     now = now or datetime.now(timezone.utc)
     h = lambda hours: now - timedelta(hours=hours)  # noqa: E731
     db = SessionLocal()
