@@ -37,11 +37,38 @@ acknowledge/resolve. Then Camps → Riverside → Start follow-up → Call list.
 | `risk-rules.ts` | Camp BP / glucose flags — **placeholder thresholds** |
 | `hooks.ts` | React Query key, live refresh, auth readiness |
 
+## Live mode (FastAPI)
+
+With `VITE_PORTAL_LOCAL_DEMO` unset/false, every `queries.ts` function calls
+FastAPI `/trackb/*` through `apiFetch` (base `VITE_API_URL`, default `/api`,
+Vite proxies to `127.0.0.1:8000`). Responses are camelCase and match `types.ts`.
+
+```bash
+cd backend
+python -m app.seed_trackb           # optional: tables auto-seed on first request
+python -m app.seed_trackb --reset   # wipe + re-seed Track B tables only
+uvicorn app.main:app --reload
+```
+
+- Backend: `backend/app/api/routes/trackb.py` (routes), `app/services/trackb.py`
+  (server port of `local-store.ts`), `app/services/trackb_rules.py` (port of
+  `templates.ts`, `reply-rules.ts`, `risk-rules.ts`), `app/db/models_trackb.py`,
+  seed JSON in `app/data/trackb/` (copied from `src/mocks/trackb`; keep in sync).
+- Auth: staff / physician / admin FastAPI token. If none is stored,
+  `queries.ts` signs in via the dev-only `/auth/demo-login` staff persona (which
+  returns 403 outside local/dev). The `by` arguments are ignored live; the server
+  records the authenticated user.
+- After each mutation `queries.ts` fires `TRACKB_CHANGE_EVENT`, so
+  `useTrackbLiveRefresh` refetches.
+- Simulator endpoints exist (`/trackb/simulator/*`, `/trackb/reset-demo`), but
+  the `/admin/simulator` screen still only renders in demo mode, so no real
+  patient can be contacted from it.
+- Rule changes must be made in BOTH the TS files and `trackb_rules.py`.
+
 ## Open items before live use
 
-- **Backend not connected.** Live mode throws `LIVE_NOT_CONNECTED`. Confirm
-  Supabase vs FastAPI, agree the schemas, then replace `live()` per function in
-  `queries.ts`. UI components do not change.
+- Track B tables are demo-scoped (no `organization_id` / RLS) and use string
+  ids + ISO timestamps; add tenancy + an Alembic migration before production.
 - **Clinician sign-off** for `RISK_THRESHOLDS` (set `approvedBy`).
 - **Native-speaker review** of Swahili and Spanish copy in `templates.ts`.
 - Reply routing is keyword-based for the demo; the live version runs server-side.

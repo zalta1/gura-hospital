@@ -1,0 +1,16 @@
+{
+  "trendDays": 14,
+  "responseRateTarget": 0.6,
+  "scheduleOffsetsHours": {
+    "discharge": [
+      { "template": "discharge_day1", "channel": "sms", "offsetHours": 0 },
+      { "template": "discharge_day3", "channel": "sms", "offsetHours": 72 },
+      { "template": "voice_press1", "channel": "voice", "offsetHours": 168 }
+    ],
+    "camp": [
+      { "template": "camp_followup", "channel": "sms", "offsetHours": 0 },
+      { "template": "camp_reminder", "channel": "sms", "offsetHours": 48 },
+      { "template": "voice_press1", "channel": "voice", "offsetHours": 120 }
+    ]
+  }
+}

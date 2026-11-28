@@ -617,3 +617,4 @@ class EngagementLog(Base):
 
 # Register Gura Care Connect tables on the same metadata (create_all / alembic).
 from app.db import models_care as _models_care  # noqa: E402,F401
+from app.db import models_trackb as _models_trackb  # noqa: E402,F401
