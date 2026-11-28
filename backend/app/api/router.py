@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import appointments, auth, escalations, followups, intake, providers, reviews, voice
+from app.api.routes import appointments, auth, escalations, followups, intake, labs, providers, reviews, voice
 from app.api.ws import router as ws_router
 
 api_router = APIRouter()
@@ -12,6 +12,7 @@ api_router.include_router(followups.router)
 api_router.include_router(escalations.router)
 api_router.include_router(reviews.router)
 api_router.include_router(voice.router)
+api_router.include_router(labs.router)
 
 
 def include_ws(app) -> None:

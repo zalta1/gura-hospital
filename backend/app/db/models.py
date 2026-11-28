@@ -414,3 +414,202 @@ class PatientIntakeCall(Base):
     elevenlabs_conversation_id: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+# --- Person 1: labs, bookings, referrals, engagement (SYNTHETIC hackathon data) ---
+
+
+class LabStatus(str, enum.Enum):
+    ordered = "ordered"
+    sample_collected = "sample_collected"
+    in_lab = "in_lab"
+    resulted = "resulted"
+    released = "released"
+    cancelled = "cancelled"
+
+
+class LabPriority(str, enum.Enum):
+    routine = "routine"
+    urgent = "urgent"
+
+
+class BookingSource(str, enum.Enum):
+    web = "web"
+    sms = "sms"
+    whatsapp = "whatsapp"
+    camp = "camp"
+    staff = "staff"
+
+
+class BookingStatus(str, enum.Enum):
+    requested = "requested"
+    confirmed = "confirmed"
+    rescheduled = "rescheduled"
+    slipped = "slipped"
+    cancelled = "cancelled"
+
+
+class ReferralStatus(str, enum.Enum):
+    pending = "pending"
+    contacted = "contacted"
+    booked = "booked"
+    closed = "closed"
+    lost = "lost"
+
+
+class EngagementChannel(str, enum.Enum):
+    sms = "sms"
+    whatsapp = "whatsapp"
+    call = "call"
+    in_person = "in_person"
+
+
+class EngagementDirection(str, enum.Enum):
+    outbound = "outbound"
+    inbound = "inbound"
+
+
+class EngagementStatus(str, enum.Enum):
+    pending_approval = "pending_approval"
+    approved = "approved"
+    sent = "sent"
+    rejected = "rejected"
+    received = "received"
+
+
+class LabOrder(Base):
+    __tablename__ = "lab_orders"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id"), index=True
+    )
+    patient_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("patients.id"), index=True)
+    test_code: Mapped[str] = mapped_column(String(32))
+    test_name: Mapped[str] = mapped_column(String(200))
+    status: Mapped[LabStatus] = mapped_column(
+        Enum(LabStatus, name="lab_status_enum", native_enum=False), default=LabStatus.ordered, index=True
+    )
+    ordered_by: Mapped[str] = mapped_column(String(200))
+    priority: Mapped[LabPriority] = mapped_column(
+        Enum(LabPriority, name="lab_priority_enum", native_enum=False), default=LabPriority.routine
+    )
+    status_changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expected_tat_hours: Mapped[int] = mapped_column(Integer, default=24)
+    notes: Mapped[str | None] = mapped_column(Text)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LabStatusHistory(Base):
+    __tablename__ = "lab_status_history"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id"), index=True
+    )
+    lab_order_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("lab_orders.id"), index=True
+    )
+    from_status: Mapped[LabStatus | None] = mapped_column(
+        Enum(LabStatus, name="lab_status_enum", native_enum=False)
+    )
+    to_status: Mapped[LabStatus] = mapped_column(Enum(LabStatus, name="lab_status_enum", native_enum=False))
+    changed_by: Mapped[str] = mapped_column(String(200))
+    reason: Mapped[str | None] = mapped_column(Text)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class BookingRequest(Base):
+    __tablename__ = "booking_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id"), index=True
+    )
+    patient_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("patients.id"), index=True
+    )
+    patient_name: Mapped[str] = mapped_column(String(200))
+    phone: Mapped[str] = mapped_column(String(40))
+    hospital_id: Mapped[str | None] = mapped_column(String(32))
+    department: Mapped[str] = mapped_column(String(120))
+    preferred_date: Mapped[date | None] = mapped_column(Date)
+    preferred_time_window: Mapped[str | None] = mapped_column(String(20))  # morning | afternoon | evening
+    reason: Mapped[str | None] = mapped_column(Text)  # logistics only
+    source: Mapped[BookingSource] = mapped_column(
+        Enum(BookingSource, name="booking_source_enum", native_enum=False), default=BookingSource.web
+    )
+    status: Mapped[BookingStatus] = mapped_column(
+        Enum(BookingStatus, name="booking_status_enum", native_enum=False),
+        default=BookingStatus.requested,
+        index=True,
+    )
+    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    idempotency_key: Mapped[str | None] = mapped_column(String(80))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("organization_id", "idempotency_key", name="uq_booking_idempotency"),
+    )
+
+
+class ReferralEvent(Base):
+    __tablename__ = "referral_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id"), index=True
+    )
+    patient_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("patients.id"), index=True
+    )
+    patient_name: Mapped[str] = mapped_column(String(200))
+    phone: Mapped[str] = mapped_column(String(40))
+    camp_name: Mapped[str] = mapped_column(String(200))
+    camp_date: Mapped[date] = mapped_column(Date)
+    referred_to_department: Mapped[str] = mapped_column(String(120))
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[ReferralStatus] = mapped_column(
+        Enum(ReferralStatus, name="referral_status_enum", native_enum=False),
+        default=ReferralStatus.pending,
+        index=True,
+    )
+    booking_request_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("booking_requests.id")
+    )
+    last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class EngagementLog(Base):
+    __tablename__ = "engagement_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id"), index=True
+    )
+    patient_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("patients.id"), index=True
+    )
+    related_type: Mapped[str] = mapped_column(String(20))  # lab | booking | referral
+    related_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True))
+    channel: Mapped[EngagementChannel] = mapped_column(
+        Enum(EngagementChannel, name="engagement_channel_enum", native_enum=False)
+    )
+    direction: Mapped[EngagementDirection] = mapped_column(
+        Enum(EngagementDirection, name="engagement_direction_enum", native_enum=False)
+    )
+    message: Mapped[str] = mapped_column(Text)
+    status: Mapped[EngagementStatus] = mapped_column(
+        Enum(EngagementStatus, name="engagement_status_enum", native_enum=False), index=True
+    )
+    created_by: Mapped[str] = mapped_column(String(200))
+    approved_by: Mapped[str | None] = mapped_column(String(200))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

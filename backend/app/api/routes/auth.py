@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_context
 from app.api.schemas import DemoLoginRequest, LoginRequest, TokenResponse
 from app.agents.context import SessionContext
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import create_access_token, verify_password
 from app.db.models import Organization, Patient, Provider, Role, User, UserRole
