@@ -53,9 +53,10 @@ def world() -> dict:
             ))
             return p
 
-        p1 = pat("Achieng", "Njeri", f"GH-2{TAG[:3]}01", doc_a, "BP review")
-        p2 = pat("Mohammed", "Ahmed", f"GH-2{TAG[:3]}02", doc_a, "Post-discharge follow-up")
-        p3 = pat("Mohamed", "Ahmed", f"GH-2{TAG[:3]}03", doc_b, "Child growth check")
+        # TCA- prefix: must not collide with seed_care's GH-2xxxx MRNs (tests share one DB).
+        p1 = pat("Achieng", "Njeri", f"TCA-{TAG[:3]}01", doc_a, "BP review")
+        p2 = pat("Mohammed", "Ahmed", f"TCA-{TAG[:3]}02", doc_a, "Post-discharge follow-up")
+        p3 = pat("Mohamed", "Ahmed", f"TCA-{TAG[:3]}03", doc_b, "Child growth check")
 
         staff = User(organization_id=org.id, email=f"staff-{TAG}@gura.example", password_hash="x", full_name="Staff SYN")
         db.add(staff)

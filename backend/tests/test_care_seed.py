@@ -22,8 +22,12 @@ def test_care_seed_shape_and_idempotent():
     with SessionLocal() as db:
         first = _counts(db)
         assert first["care_patients"] == 20
-        assert first["CareAssignment"] == 20
-        assignments = db.scalars(select(CareAssignment)).all()
+        # Other care tests share this DB, so only look at the seeded (GH-2xxxx) patients' assignments.
+        assignments = db.scalars(
+            select(CareAssignment).join(Patient, Patient.id == CareAssignment.patient_id)
+            .where(Patient.mrn.like("GH-2%"))
+        ).all()
+        assert len(assignments) == 20
         by_provider: dict = {}
         for a in assignments:
             by_provider.setdefault(a.provider_id, 0)
@@ -53,6 +57,10 @@ def test_care_seed_shape_and_idempotent():
         assert first["WellnessCheck"] >= 3
         alerts = db.scalars(select(CareAlert).where(CareAlert.status == "open")).all()
         assert {"high", "medium"} <= {a.severity for a in alerts}
+        # Seeded flags use the same rules/codes as the live API (app.services.wellness).
+        from app.services.wellness import evaluate_red_flags
+        for chk in db.scalars(select(WellnessCheck)):
+            assert chk.red_flags == evaluate_red_flags(chk.answers)
 
     created = seed_care()
     assert all(v == 0 for v in created.values()), created

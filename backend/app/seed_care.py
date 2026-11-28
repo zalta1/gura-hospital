@@ -21,6 +21,7 @@ from app.db.models import Organization, Patient, Provider, Role, User, UserRole
 from app.db.models_care import CareAlert, CareAssignment, CareMessage, WellnessCheck
 from app.db.session import SessionLocal, engine
 from app.seed import seed as seed_base
+from app.services.wellness import evaluate_red_flags, max_severity, normalize_answers, summarize_answers
 
 NAIROBI_TZ = "Africa/Nairobi"
 PHYSICIAN_PASSWORD = "gura-physician-demo"  # same demo password app.seed uses for physicians
@@ -103,38 +104,6 @@ WELLNESS = {
     "fatuma": {"feeling": "worse", "pain": 4, "fever": "yes", "breathing": "no", "chest_pain": "no",
                "fainting": "no", "medicines": "yes"},
 }
-
-
-def _red_flags(a: dict) -> list[dict]:
-    """Mirror of the contract's wellness rules (doctor-only alerting; not a diagnosis)."""
-    flags: list[dict] = []
-    yes = lambda k: str(a.get(k, "")).lower() in ("yes", "true", "1")  # noqa: E731
-    pain = int(a.get("pain") or 0)
-    if yes("breathing"):
-        flags.append({"code": "breathing", "label": "Reports difficulty breathing", "severity": "high"})
-    if yes("chest_pain"):
-        flags.append({"code": "chest_pain", "label": "Reports chest pain", "severity": "high"})
-    if yes("fainting"):
-        flags.append({"code": "fainting", "label": "Reports fainting or confusion", "severity": "high"})
-    if pain >= 8:
-        flags.append({"code": "pain_high", "label": f"Pain score {pain}/10", "severity": "high"})
-    elif pain >= 6:
-        flags.append({"code": "pain_moderate", "label": f"Pain score {pain}/10", "severity": "medium"})
-    if yes("fever"):
-        flags.append({"code": "fever", "label": "Reports fever", "severity": "medium"})
-    if a.get("feeling") == "worse":
-        flags.append({"code": "feeling_worse", "label": "Feels worse since visit", "severity": "medium"})
-    if str(a.get("medicines", "")).lower() == "no":
-        flags.append({"code": "medicines_missed", "label": "Not taking medicines as prescribed", "severity": "medium"})
-    return flags
-
-
-def _wellness_summary(a: dict) -> str:
-    return (
-        f"Wellness check: feeling {a['feeling']}, pain {a['pain']}/10, fever {a['fever']}, "
-        f"breathing difficulty {a['breathing']}, chest pain {a['chest_pain']}, fainting {a['fainting']}, "
-        f"taking medicines {a['medicines']}."
-    )
 
 
 def _thread_key(reason: str, lang: str) -> str:
@@ -251,19 +220,20 @@ def seed_care() -> dict[str, int]:
             answers = WELLNESS.get(spec["key"])
             has_check = db.scalar(select(WellnessCheck.id).where(WellnessCheck.patient_id == patient.id).limit(1))
             if answers and not has_check:
-                flags = _red_flags(answers)
+                answers = normalize_answers(answers)
+                flags = evaluate_red_flags(answers)  # same rules/codes as the live /care API
                 checked_at = now - timedelta(hours=6)
                 check = WellnessCheck(organization_id=org.id, patient_id=patient.id, provider_id=provider.id,
                                       answers=answers, red_flags=flags, created_at=checked_at)
                 db.add(check)
                 db.flush()
                 db.add(CareMessage(organization_id=org.id, patient_id=patient.id, provider_id=provider.id,
-                                   sender="patient", kind="wellness", status="sent", body=_wellness_summary(answers),
+                                   sender="patient", kind="wellness", status="sent", body=summarize_answers(answers),
                                    created_by=SEED_ACTOR, created_at=checked_at))
                 created["wellness_checks"] += 1
                 created["messages"] += 1
                 if flags:
-                    severity = "high" if any(f["severity"] == "high" for f in flags) else "medium"
+                    severity = max_severity(flags)
                     db.add(CareAlert(organization_id=org.id, patient_id=patient.id, provider_id=provider.id,
                                      wellness_check_id=check.id, severity=severity, reasons=flags, status="open",
                                      created_at=checked_at))
