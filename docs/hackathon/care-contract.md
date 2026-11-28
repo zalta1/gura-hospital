@@ -18,6 +18,19 @@ alert the DOCTOR only (the patient just sees "Thanks, your doctor will review yo
   password from seed.py) so `/auth/login` works.
 - 2-4 seeded chat messages per patient; 3 patients have a past wellness check, 2 with an open CareAlert.
 
+## Data (role A — implemented in `backend/app/seed_care.py`)
+- xtensionlabs' separate `data-track/` app (branch brian-terer) was **dropped; only its data was ported**. Names and scenarios
+  come from `data-track/seed/demo.py` (Amina Wanjiru, three John Kamaus with different DOBs/doctors, Baraka Otieno,
+  Fatuma Juma (Kiswahili), booking-sample people Mary Njeri / Hassan Ali / Linet Chebet / Joyce, walk-ins) and the camp
+  CSV, copied verbatim to `backend/app/data/sample_camp.csv` (5 named attendees; the blank row is skipped).
+- Official pair: Mohammed Ahmed (Dr. Velloso, "Blood pressure review") and Mohamed Ahmed (Dr. Castellanos,
+  "Post-op wound check"), both in Ward 4B.
+- MRNs `GH-20001`..`GH-20020`, `preferred_timezone=Africa/Nairobi`, fictional `+2547…` phones; `CareAssignment.source="data-track"`.
+- 10 doctors used; amara-velloso has 4 patients. Doctor logins: `<first>.<last>@gura.example` / `gura-physician-demo`.
+- Wellness checks: Baraka (no flags), John Kamau b.1981 (chest pain + pain 8 → open HIGH alert, Dr. Velloso),
+  Fatuma Juma (fever + feeling worse → open MEDIUM alert, Dr. Whitfield).
+- Run: `cd backend && python -m app.seed && python -m app.seed_care` (re-runs create nothing). Test: `tests/test_care_seed.py`.
+
 ## API (FastAPI router `backend/app/api/routes/care.py`, prefix `/care`; frontend calls `/api/care/...`)
 Demo pickers are allowed only when `settings.allow_demo_login` and environment in local/dev/development/test (same gate as /auth/demo-login); otherwise 403.
 
