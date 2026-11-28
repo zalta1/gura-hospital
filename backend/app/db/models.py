@@ -613,3 +613,7 @@ class EngagementLog(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# Register Gura Care Connect tables on the same metadata (create_all / alembic).
+from app.db import models_care as _models_care  # noqa: E402,F401
