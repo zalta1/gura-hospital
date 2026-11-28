@@ -14,6 +14,7 @@ from app.api.routes import (
     providers,
     referrals,
     reviews,
+    trackb,
     voice,
 )
 from app.api.ws import router as ws_router
@@ -33,6 +34,7 @@ api_router.include_router(referrals.router)
 api_router.include_router(engagements.router)
 api_router.include_router(ai.router)
 api_router.include_router(care.router)
+api_router.include_router(trackb.router)
 
 
 def include_ws(app) -> None:

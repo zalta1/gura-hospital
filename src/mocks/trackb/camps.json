@@ -1,0 +1,18 @@
+[
+  {
+    "id": "tb-camp-01",
+    "code": "RIV-1121",
+    "name": "Riverside Community Health Camp",
+    "location": "Riverside Community Hall",
+    "heldOn": "@-154h",
+    "createdAt": "@-200h"
+  },
+  {
+    "id": "tb-camp-02",
+    "code": "EMS-1205",
+    "name": "Eastside Market Screening Day",
+    "location": "Eastside Market Pavilion",
+    "heldOn": "@+168h",
+    "createdAt": "@-24h"
+  }
+]

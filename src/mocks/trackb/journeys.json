@@ -1,0 +1,332 @@
+{
+  "journeys": [
+    {
+      "id": "tb-jrn-01",
+      "patientId": "tb-pat-01",
+      "appointmentId": "tb-apt-01",
+      "campId": null,
+      "type": "discharge",
+      "status": "active",
+      "endedReason": null,
+      "createdAt": "@-26h",
+      "lastContactAt": "@-26h"
+    },
+    {
+      "id": "tb-jrn-02",
+      "patientId": "tb-pat-02",
+      "appointmentId": "tb-apt-02",
+      "campId": null,
+      "type": "discharge",
+      "status": "active",
+      "endedReason": null,
+      "createdAt": "@-76h",
+      "lastContactAt": "@-20h"
+    },
+    {
+      "id": "tb-jrn-03",
+      "patientId": "tb-pat-03",
+      "appointmentId": "tb-apt-03",
+      "campId": null,
+      "type": "discharge",
+      "status": "stopped",
+      "endedReason": "Patient replied STOP (consent withdrawn)",
+      "createdAt": "@-116h",
+      "lastContactAt": "@-114h"
+    },
+    {
+      "id": "tb-jrn-04",
+      "patientId": "tb-pat-04",
+      "appointmentId": "tb-apt-04",
+      "campId": null,
+      "type": "discharge",
+      "status": "completed",
+      "endedReason": "All steps sent; follow-up visit requested",
+      "createdAt": "@-236h",
+      "lastContactAt": "@-90h"
+    },
+    {
+      "id": "tb-jrn-05",
+      "patientId": "tb-pat-07",
+      "appointmentId": null,
+      "campId": "tb-camp-01",
+      "type": "camp",
+      "status": "active",
+      "endedReason": null,
+      "createdAt": "@-150h",
+      "lastContactAt": "@-100h"
+    },
+    {
+      "id": "tb-jrn-06",
+      "patientId": "tb-pat-08",
+      "appointmentId": null,
+      "campId": "tb-camp-01",
+      "type": "camp",
+      "status": "active",
+      "endedReason": null,
+      "createdAt": "@-150h",
+      "lastContactAt": "@-140h"
+    },
+    {
+      "id": "tb-jrn-07",
+      "patientId": "tb-pat-09",
+      "appointmentId": null,
+      "campId": "tb-camp-01",
+      "type": "camp",
+      "status": "completed",
+      "endedReason": "Follow-up visit requested",
+      "createdAt": "@-150h",
+      "lastContactAt": "@-146h"
+    },
+    {
+      "id": "tb-jrn-08",
+      "patientId": "tb-pat-11",
+      "appointmentId": null,
+      "campId": "tb-camp-01",
+      "type": "camp",
+      "status": "completed",
+      "endedReason": "No response after final reminder",
+      "createdAt": "@-150h",
+      "lastContactAt": "@-54h"
+    }
+  ],
+  "steps": [
+    {
+      "id": "tb-stp-0101",
+      "journeyId": "tb-jrn-01",
+      "dueAt": "@-26h",
+      "template": "discharge_day1",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-26h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0102",
+      "journeyId": "tb-jrn-01",
+      "dueAt": "@+46h",
+      "template": "discharge_day3",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "pending",
+      "sentAt": null,
+      "note": null
+    },
+    {
+      "id": "tb-stp-0103",
+      "journeyId": "tb-jrn-01",
+      "dueAt": "@+142h",
+      "template": "voice_press1",
+      "channel": "voice",
+      "requiresApproval": false,
+      "status": "pending",
+      "sentAt": null,
+      "note": null
+    },
+
+    {
+      "id": "tb-stp-0201",
+      "journeyId": "tb-jrn-02",
+      "dueAt": "@-76h",
+      "template": "discharge_day1",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-76h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0202",
+      "journeyId": "tb-jrn-02",
+      "dueAt": "@-28h",
+      "template": "discharge_day3",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-28h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0203",
+      "journeyId": "tb-jrn-02",
+      "dueAt": "@+92h",
+      "template": "discharge_day7",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "pending",
+      "sentAt": null,
+      "note": null
+    },
+
+    {
+      "id": "tb-stp-0301",
+      "journeyId": "tb-jrn-03",
+      "dueAt": "@-116h",
+      "template": "discharge_day1",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-116h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0302",
+      "journeyId": "tb-jrn-03",
+      "dueAt": "@-68h",
+      "template": "discharge_day3",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "skipped",
+      "sentAt": null,
+      "note": "Consent withdrawn"
+    },
+    {
+      "id": "tb-stp-0303",
+      "journeyId": "tb-jrn-03",
+      "dueAt": "@+28h",
+      "template": "discharge_day7",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "skipped",
+      "sentAt": null,
+      "note": "Consent withdrawn"
+    },
+
+    {
+      "id": "tb-stp-0401",
+      "journeyId": "tb-jrn-04",
+      "dueAt": "@-236h",
+      "template": "discharge_day1",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-236h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0402",
+      "journeyId": "tb-jrn-04",
+      "dueAt": "@-188h",
+      "template": "discharge_day3",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "failed",
+      "sentAt": null,
+      "note": "Simulated carrier failure"
+    },
+    {
+      "id": "tb-stp-0403",
+      "journeyId": "tb-jrn-04",
+      "dueAt": "@-92h",
+      "template": "discharge_day7",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-92h",
+      "note": null
+    },
+
+    {
+      "id": "tb-stp-0501",
+      "journeyId": "tb-jrn-05",
+      "dueAt": "@-150h",
+      "template": "camp_followup",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-150h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0502",
+      "journeyId": "tb-jrn-05",
+      "dueAt": "@-100h",
+      "template": "camp_reminder",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-100h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0503",
+      "journeyId": "tb-jrn-05",
+      "dueAt": "@+20h",
+      "template": "voice_press1",
+      "channel": "voice",
+      "requiresApproval": false,
+      "status": "pending",
+      "sentAt": null,
+      "note": null
+    },
+
+    {
+      "id": "tb-stp-0601",
+      "journeyId": "tb-jrn-06",
+      "dueAt": "@-150h",
+      "template": "camp_followup",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-150h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0602",
+      "journeyId": "tb-jrn-06",
+      "dueAt": "@-100h",
+      "template": "camp_reminder",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "skipped",
+      "sentAt": null,
+      "note": "Patient already replied"
+    },
+
+    {
+      "id": "tb-stp-0701",
+      "journeyId": "tb-jrn-07",
+      "dueAt": "@-150h",
+      "template": "camp_followup",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-150h",
+      "note": null
+    },
+
+    {
+      "id": "tb-stp-0801",
+      "journeyId": "tb-jrn-08",
+      "dueAt": "@-150h",
+      "template": "camp_followup",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-150h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0802",
+      "journeyId": "tb-jrn-08",
+      "dueAt": "@-100h",
+      "template": "camp_reminder",
+      "channel": "sms",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-100h",
+      "note": null
+    },
+    {
+      "id": "tb-stp-0803",
+      "journeyId": "tb-jrn-08",
+      "dueAt": "@-54h",
+      "template": "voice_press1",
+      "channel": "voice",
+      "requiresApproval": false,
+      "status": "sent",
+      "sentAt": "@-54h",
+      "note": "No answer"
+    }
+  ]
+}
