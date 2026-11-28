@@ -23,6 +23,13 @@ def _context_from_payload(db: Session, payload: dict) -> SessionContext:
     apply_tenant_guc(db, str(org_id), role.value)
     patient_id = as_uuid(payload.get("patient_id"))
     provider_id = as_uuid(payload.get("provider_id"))
+    if payload.get("auth") == "patient_token":
+        # Issued by /auth/patient-token: there may be no User row (sub is then the patient id).
+        # Only the patient role is valid, and the patient must still exist in that org.
+        patient = db.get(Patient, patient_id) if patient_id else None
+        if role != Role.patient or not patient or patient.organization_id != org_id:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token.")
+        return SessionContext(user_id=user_id, organization_id=org_id, role=role, patient_id=patient_id)
     if patient_id is None:
         patient_id = db.scalar(
             select(Patient.id).where(Patient.user_id == user_id, Patient.organization_id == org_id)

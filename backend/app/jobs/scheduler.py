@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import FollowUpMessage, FollowUpPlan
+from app.messaging.service import dispatch_pending
 
 
 def process_due_followups(db: Session) -> int:
@@ -30,3 +31,10 @@ def process_due_followups(db: Session) -> int:
         plan.status = "sent"
         count += 1
     return count
+
+
+def dispatch_approved_engagements(db: Session) -> int:
+    """Retry staff-approved outbound engagements that have not been delivered yet (e.g. after a
+    provider outage), via app/messaging (fake provider by default). Stops after
+    settings.engagement_max_delivery_attempts so a dead number is not retried forever."""
+    return dispatch_pending(db)

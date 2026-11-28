@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str | None = None
     elevenlabs_agent_id: str | None = None
 
+    # Outbound patient messaging (see app/messaging). "fake" simulates delivery locally and never
+    # contacts a carrier; a real provider (e.g. Africa's Talking) can be added behind the same interface.
+    sms_provider: str = "fake"
+    sms_sender_id: str = "GURA"
+    fake_sms_force_failure: bool = False  # Simulate provider outages in dev/tests.
+    engagement_max_delivery_attempts: int = 3  # scheduler stops retrying after this many failures
+
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
         env = (self.environment or "local").lower().strip()
