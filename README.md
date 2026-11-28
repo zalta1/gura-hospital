@@ -98,6 +98,37 @@ cd backend
 pytest
 ```
 
+### Patient messaging (engagements + fake SMS)
+
+Messages are sent only after staff approval, through a pluggable SMS adapter (`backend/app/messaging/`).
+`SMS_PROVIDER=fake` (default) simulates delivery locally and never contacts a carrier. Every outbound
+attempt and inbound reply is stored in `notification_logs` (patient, channel, direction, status, timestamp).
+
+| Step | Call | Who |
+|---|---|---|
+| 1. Queue message | `POST /followup-messages` `{"patient_id","body"}` → returns `message_id`, `approval_id` | staff / physician / agent |
+| 2. Approve | `POST /reviews/{approval_id}/approve` (message becomes `approved`, not yet sent) | staff / physician / admin |
+| 3. Send | `POST /engagements` | staff / physician / admin / agent |
+| History | `GET /engagements?patient_id=...` | staff / physician / admin |
+| Simulate reply (dev only) | `POST /engagements/inbound` `{"from_number","message","patient_id?"}` | staff / physician / admin / agent |
+
+```bash
+curl -X POST http://127.0.0.1:8000/engagements -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"patient_id":"<uuid>","approval_id":"<uuid>","channel":"sms","message":"<optional, must equal approved text>"}'
+# 200 {"engagement_id","status":"sent","provider_message_id":"fake-...",...}
+```
+
+Responses: `404` approval/patient not found · `403` approval pending/rejected, or patient opted out ·
+`422` approval doesn't match this patient/message, wrong approval type, or no phone · `409` already sent ·
+`429` rate limited (per user and per patient) · `502` provider failure (logged as `failed`; retry allowed).
+Refused requests are written to `audit_logs` as `engagement_blocked`. A reply of `STOP` opts the patient out
+of SMS; `START` opts back in. The inbound simulator is disabled in production/staging
+(`SMS_SIMULATOR_ENABLED` overrides it elsewhere). Set `FAKE_SMS_FORCE_FAILURE=true` to simulate outages.
+The scheduler's follow-up job now delivers due approved plans through the same adapter and log.
+
+Run the messaging tests from the repo root: `python -m pytest backend/tests` (also runs the existing suite).
+
 ### Seeded accounts (synthetic)
 
 | Persona | Email | Password |

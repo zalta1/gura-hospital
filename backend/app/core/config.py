@@ -48,6 +48,16 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str | None = None
     elevenlabs_agent_id: str | None = None
 
+    # Outbound patient messaging (see app/messaging). "fake" simulates delivery locally;
+    # a real provider (e.g. Africa's Talking) can be added behind the same interface.
+    sms_provider: str = "fake"
+    sms_sender_id: str = "GURA"
+    fake_sms_force_failure: bool = False  # Simulate provider outages in dev/tests.
+    # Inbound reply simulator. None = enabled only in local/dev/test; always off in production.
+    sms_simulator_enabled: bool | None = None
+    engagement_rate_limit_per_minute: int = 20  # per staff user / service account
+    engagement_patient_rate_limit_per_minute: int = 3  # per patient, to prevent message floods
+
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
         env = (self.environment or "local").lower().strip()
@@ -67,6 +77,16 @@ class Settings(BaseSettings):
             if self.access_token_expire_minutes > 60:
                 self.access_token_expire_minutes = 30
         return self
+
+    @property
+    def sms_simulator_active(self) -> bool:
+        """Dev-only inbound SMS simulator. Never exposed in production/staging."""
+        env = (self.environment or "local").lower().strip()
+        if env in ("production", "staging", "prod"):
+            return False
+        if self.sms_simulator_enabled is not None:
+            return self.sms_simulator_enabled
+        return env in ("local", "dev", "development", "test")
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -66,6 +66,20 @@ class FollowUpSendRequest(BaseModel):
 class PatientResponseRequest(BaseModel):
     body: str = Field(max_length=4000)
     plan_id: UUID | None = None
+
+
+class EngagementCreateRequest(BaseModel):
+    patient_id: UUID
+    approval_id: UUID  # id of the approved review item (AgentAction) for a send_patient_message
+    channel: Literal["sms"] = "sms"
+    # Optional: if supplied it must exactly match the approved message text.
+    message: str | None = Field(default=None, min_length=1, max_length=4000)
+
+
+class InboundSmsRequest(BaseModel):
+    from_number: str = Field(min_length=3, max_length=40)
+    message: str = Field(min_length=1, max_length=1600)
+    patient_id: UUID | None = None  # Disambiguates when several patients share a number.
 
 
 class EscalationCreateRequest(BaseModel):

@@ -87,7 +87,7 @@ def approve(
                     p.status = "approved"
 
     if action.tool_name == "send_patient_message":
-        now = datetime.now(timezone.utc)
+        # Approval authorises the message; delivery (and status "sent") happens in POST /engagements.
         if target_msg_id:
             try:
                 msg = db.scalar(
@@ -96,9 +96,8 @@ def approve(
                         FollowUpMessage.id == UUID(str(target_msg_id)),
                     )
                 )
-                if msg:
-                    msg.status = "sent"
-                    msg.sent_at = now
+                if msg and msg.status == "pending_review":
+                    msg.status = "approved"
             except (ValueError, TypeError):
                 pass
         else:
@@ -111,8 +110,7 @@ def approve(
                     )
                 )
                 for m in msgs:
-                    m.status = "sent"
-                    m.sent_at = now
+                    m.status = "approved"
 
     return {"ok": True}
 

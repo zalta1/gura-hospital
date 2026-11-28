@@ -538,7 +538,12 @@ def invoke_tool(db: Session, ctx: SessionContext, name: str, args: dict[str, Any
             payload_args["plan_id"] = result["plan_id"]
         if "message_id" in result:
             payload_args["message_id"] = result["message_id"]
-    _audit_action(db, ctx, name, payload_args, summary, status)
+    action = _audit_action(db, ctx, name, payload_args, summary, status)
     if name in PENDING_REVIEW:
-        result = {**result, "review_status": ReviewStatus.pending_review.value}
+        # approval_id = the review-queue item staff approve via POST /reviews/{approval_id}/approve.
+        result = {
+            **result,
+            "review_status": ReviewStatus.pending_review.value,
+            "approval_id": str(action.id),
+        }
     return result
