@@ -98,6 +98,25 @@ cd backend
 pytest
 ```
 
+### Patient messaging (engagements + fake SMS)
+
+Outbound patient messages are `EngagementLog` rows (`POST /engagements`, see `docs/hackathon/person1-api.md`).
+They are sent **only after staff approval**, through a pluggable SMS adapter (`backend/app/messaging/`).
+`SMS_PROVIDER=fake` (default) simulates delivery locally and never contacts a carrier.
+
+| Step | Call | Result |
+|---|---|---|
+| 1. Queue | `POST /engagements` `{"related_type","related_id?","patient_id?","channel":"sms","message"}` | `pending_approval` + `/reviews` item |
+| 2. Approve | `POST /engagements/{id}/approve {"approve":true}` or `POST /reviews/{review_action_id}/approve` | dispatched now -> `sent` (`provider_message_id`, `sent_at`) |
+| Retry | `POST /engagements/{id}/send` (staff) | re-dispatches an `approved` row whose delivery failed |
+| History | `GET /engagements?patient_id=...&status=...` | latest 200 |
+
+A provider failure, missing phone or SMS opt-out leaves the row `approved` with `delivery_error` set; the
+scheduler (Postgres only) retries up to `ENGAGEMENT_MAX_DELIVERY_ATTEMPTS` (default 3). `sms`/`whatsapp`
+are dispatched; `call`/`in_person` stay `approved` for staff to action. An inbound engagement whose text is
+`STOP` opts the patient out of SMS; `START` opts back in. `FAKE_SMS_FORCE_FAILURE=true` simulates outages.
+Logs never contain the message body or full phone number.
+
 ### Seeded accounts (synthetic)
 
 | Persona | Email | Password |

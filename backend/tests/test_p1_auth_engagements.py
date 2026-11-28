@@ -178,8 +178,10 @@ def test_outbound_engagement_pending_approval_and_review_row(client, staff_heade
     r = client.post(f"/engagements/{eng['id']}/approve", json={"approve": True}, headers=staff_headers)
     assert r.status_code == 200, r.text
     approved = r.json()
-    assert approved["status"] == "approved"
+    # Approved -> dispatched immediately through the fake SMS provider (app/messaging).
+    assert approved["status"] == "sent"
     assert approved["approved_by"] and approved["approved_at"]
+    assert approved["provider"] == "fake" and approved["provider_message_id"].startswith("fake-")
     assert eng["id"] not in _pending_review_ids(client, staff_headers)  # review row resolved too
     with SessionLocal() as db:
         action = db.get(AgentAction, UUID(eng["review_action_id"]))

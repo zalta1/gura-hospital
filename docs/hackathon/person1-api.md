@@ -95,9 +95,14 @@ ENG_ID=$(curl -s -X POST -H "$STAFF" -H 'content-type: application/json' localho
   \"related_type\":\"lab\",\"related_id\":\"$LAB_ID\",\"channel\":\"sms\",\"direction\":\"outbound\",
   \"message\":\"Habari, your lab test is ready. Please visit Gura Hospital.\"}" | jq -r .id)
 
-# Approve (or {"approve":false} to reject). Nothing is sent here; the messaging service reads approved rows.
+# Approve (or {"approve":false} to reject). Approval dispatches sms/whatsapp through app/messaging
+# (fake provider by default, no real SMS) -> status "sent" with provider_message_id/sent_at.
+# On failure it stays "approved" with delivery_error; retry with POST /engagements/$ENG_ID/send.
 curl -s -X POST -H "$STAFF" -H 'content-type: application/json' \
   localhost:8000/engagements/$ENG_ID/approve -d '{"approve":true}' | jq
+
+# History (staff): optional ?patient_id=...&status=...
+curl -s -H "$STAFF" 'localhost:8000/engagements?status=sent' | jq
 ```
 
 ### AI helpers

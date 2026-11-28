@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.context import SessionContext
@@ -21,6 +22,7 @@ from app.db.models import (
     ReviewStatus,
 )
 from app.db.session import get_db
+from app.messaging import service as messaging
 from app.services import engagements as engagement_service
 from app.services.actor import STAFF_ROLES, actor_name
 from app.services.lab_status import as_utc
@@ -43,6 +45,11 @@ def engagement_out(e: EngagementLog, review_action_id: UUID | None = None) -> di
         "created_by": e.created_by,
         "approved_by": e.approved_by,
         "approved_at": as_utc(e.approved_at).isoformat() if e.approved_at else None,
+        "provider": e.provider,
+        "provider_message_id": e.provider_message_id,
+        "sent_at": as_utc(e.sent_at).isoformat() if e.sent_at else None,
+        "delivery_error": e.delivery_error,
+        "delivery_attempts": e.delivery_attempts or 0,
         "is_synthetic": e.is_synthetic,
         "created_at": as_utc(e.created_at).isoformat(),
     }
@@ -87,6 +94,8 @@ def create_engagement(
     )
     db.add(engagement)
     db.flush()
+    if not outbound:
+        messaging.apply_inbound_keywords(db, engagement)  # STOP / START replies
 
     action_id = None
     if outbound:
@@ -123,3 +132,33 @@ def decide_engagement(
         raise AppError("Engagement not found.", 404)
     engagement_service.decide(db, engagement, body.approve, actor_name(db, ctx), ctx.user_id)
     return engagement_out(engagement)
+
+
+@router.post("/{engagement_id}/send")
+def send_engagement(
+    engagement_id: UUID,
+    db: Session = Depends(get_db),
+    ctx: SessionContext = Depends(require_roles(*STAFF_ROLES)),
+) -> dict:
+    """Retry delivery of an approved outbound engagement (e.g. after a provider failure)."""
+    engagement = db.get(EngagementLog, engagement_id)
+    if not engagement or engagement.organization_id != ctx.organization_id:
+        raise AppError("Engagement not found.", 404)
+    engagement_service.retry_send(db, engagement)
+    return engagement_out(engagement)
+
+
+@router.get("")
+def list_engagements(
+    patient_id: UUID | None = None,
+    status_filter: EngagementStatus | None = Query(default=None, alias="status"),
+    db: Session = Depends(get_db),
+    ctx: SessionContext = Depends(require_roles(*STAFF_ROLES)),
+) -> dict:
+    q = select(EngagementLog).where(EngagementLog.organization_id == ctx.organization_id)
+    if patient_id is not None:
+        q = q.where(EngagementLog.patient_id == patient_id)
+    if status_filter is not None:
+        q = q.where(EngagementLog.status == status_filter)
+    rows = db.scalars(q.order_by(EngagementLog.created_at.desc()).limit(200)).all()
+    return {"engagements": [engagement_out(e) for e in rows]}
