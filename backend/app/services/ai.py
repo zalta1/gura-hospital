@@ -76,6 +76,9 @@ def _claude_json(system: str, user: str, max_tokens: int = 400) -> dict | None:
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
+    # GURA_AI_MODE=mock forces rules-only everywhere (no paid calls), matching app.ai_layer.
+    if os.environ.get("GURA_AI_MODE", "auto").strip().lower() == "mock":
+        return None
     try:
         resp = httpx.post(
             ANTHROPIC_URL,

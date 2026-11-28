@@ -198,6 +198,7 @@ class _FakeResp:
 
 def test_claude_failure_falls_back(client, staff_headers, monkeypatch, caplog) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("GURA_AI_MODE", "auto")
     calls = []
 
     def boom(*args, **kwargs):
@@ -218,6 +219,7 @@ def test_claude_failure_falls_back(client, staff_headers, monkeypatch, caplog) -
 
 def test_claude_success_is_validated(monkeypatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("GURA_AI_MODE", "auto")
     tomorrow = (nairobi_today() + timedelta(days=1)).isoformat()
     payload = (
         '```json\n{"department":"dental","preferred_date":"%s","preferred_time_window":"evening",'
@@ -231,6 +233,7 @@ def test_claude_success_is_validated(monkeypatch) -> None:
 
 def test_claude_invalid_output_falls_back(monkeypatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("GURA_AI_MODE", "auto")
     monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: _FakeResp('{"department":"cardiology","confidence":3}'))
     draft = ai.parse_booking("eye doctor")
     assert draft.source == "fallback" and draft.department == "ophthalmology"
@@ -238,6 +241,7 @@ def test_claude_invalid_output_falls_back(monkeypatch) -> None:
 
 def test_claude_diagnosis_words_rejected(client, monkeypatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("GURA_AI_MODE", "auto")
     with SessionLocal() as db:
         lab = db.get(LabOrder, UUID(_lab_id("GURA-SYN-0003", "MRDT")))
         monkeypatch.setattr(ai.httpx, "post", lambda *a, **k: _FakeResp('{"explanation":"Your malaria test is positive."}'))

@@ -47,8 +47,8 @@ sent or alerted by these routes; emergency replies never claim staff were alerte
 - `parse_booking`: `rules.detect_emergency` first (union with existing behaviour); the model can't set/clear `emergency`.
 - `draft_doctor_reply`: emergency wording in recent patient lines (EN/SW) also forces the fixed urgent template,
   in addition to open red flags. Diagnosis-language guards unchanged.
-- PR #2's own Claude transport is still gated only by `ANTHROPIC_API_KEY` (its tests fake `httpx.post` with a key set);
-  `GURA_AI_MODE` governs the `app/ai_layer` workflows.
+- PR #2's own Claude transport (`_claude_json`) also honours `GURA_AI_MODE=mock` (rules only, no paid calls), so one
+  switch turns every model call off. Its tests set `GURA_AI_MODE=auto` and fake `httpx.post` with a fake key.
 
 ## What was ported / left out (and why)
 Ported into `backend/app/ai_layer/`:
