@@ -12,6 +12,11 @@ dist-ssr
 .nitro
 *.local
 .env
+.env.*
+!.env.example
+env
+env.*
+*.env
 .venv
 venv
 __pycache__/
