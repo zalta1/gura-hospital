@@ -53,8 +53,8 @@ ids: `feeling` (better|same|worse), `pain` (0-10), `fever` (yes/no), `breathing`
 `fainting` (fainting/confusion), `medicines` (taking medicines as prescribed yes/no).
 - HIGH: breathing=yes, chest_pain=yes, fainting=yes, pain>=8
 - MEDIUM: fever=yes, feeling=worse, medicines=no, pain 6-7
-Any flag -> one CareAlert (severity = max) for the assigned doctor + a `system` CareMessage visible to doctor only? NO:
-store the check as a `kind=wellness` patient message summarising answers (visible to both); the alert is doctor-only.
+Every submitted check is stored as a `kind=wellness`, sender=patient CareMessage summarising the answers (visible to both).
+Any flag -> one CareAlert (severity = max of flags) for the assigned doctor. The alert is doctor-only.
 
 ## Frontend (role C)
 - `/care` demo patient picker -> `/care/patient/$patientId` patient portal with PHONE SIMULATOR (chat bubbles with doctor,
