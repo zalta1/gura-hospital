@@ -24,12 +24,16 @@ import { Route as ProgramsServicesRouteImport } from './routes/programs-services
 import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAiActivityRouteImport } from './routes/admin.ai-activity'
+import { Route as AdminAlertsRouteImport } from './routes/admin.alerts'
 import { Route as AdminAppointmentsRouteImport } from './routes/admin.appointments'
 import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminBillingRouteImport } from './routes/admin.billing'
+import { Route as AdminCampsRouteImport } from './routes/admin.camps'
 import { Route as AdminDemoAccountsRouteImport } from './routes/admin.demo-accounts'
 import { Route as AdminEscalationsRouteImport } from './routes/admin.escalations'
 import { Route as AdminInventoryRouteImport } from './routes/admin.inventory'
+import { Route as AdminOutreachRouteImport } from './routes/admin.outreach'
+import { Route as AdminSimulatorRouteImport } from './routes/admin.simulator'
 import { Route as AdminStaffRouteImport } from './routes/admin.staff'
 import { Route as ApiSlotsRouteImport } from './routes/api.slots'
 import { Route as DoctorIndexRouteImport } from './routes/doctor.index'
@@ -51,6 +55,8 @@ import { Route as PatientVideoRouteImport } from './routes/patient.video'
 import { Route as SpecialtiesIndexRouteImport } from './routes/specialties.index'
 import { Route as SpecialtiesSlugRouteImport } from './routes/specialties.$slug'
 import { Route as StaffReviewsRouteImport } from './routes/staff.reviews'
+import { Route as AdminCampsCampIdRouteImport } from './routes/admin.camps.$campId'
+import { Route as AdminOutreachJourneyIdRouteImport } from './routes/admin.outreach.$journeyId'
 import { Route as ApiDoctorAvailabilityRouteImport } from './routes/api.doctor.availability'
 import { Route as ApiDoctorBlocksRouteImport } from './routes/api.doctor.blocks'
 import { Route as ApiElevenlabsSignedUrlRouteImport } from './routes/api.elevenlabs.signed-url'
@@ -59,6 +65,7 @@ import { Route as ApiTwilioColdCallRouteImport } from './routes/api.twilio.cold-
 import { Route as ApiTwilioReminderJobRouteImport } from './routes/api.twilio.reminder-job'
 import { Route as ApiTwilioScheduleReminderRouteImport } from './routes/api.twilio.schedule-reminder'
 import { Route as ApiTwilioSendSmsRouteImport } from './routes/api.twilio.send-sms'
+import { Route as ApiVoiceKokoroTtsRouteImport } from './routes/api.voice.kokoro-tts'
 import { Route as DoctorPatientsPatientIdRouteImport } from './routes/doctor.patients.$patientId'
 import { Route as DoctorPatientsPatientIdMedicationsRouteImport } from './routes/doctor.patients.$patientId.medications'
 import { Route as DoctorPatientsPatientIdReportRouteImport } from './routes/doctor.patients.$patientId.report'
@@ -138,6 +145,11 @@ const AdminAiActivityRoute = AdminAiActivityRouteImport.update({
   path: '/ai-activity',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAlertsRoute = AdminAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAppointmentsRoute = AdminAppointmentsRouteImport.update({
   id: '/appointments',
   path: '/appointments',
@@ -153,6 +165,11 @@ const AdminBillingRoute = AdminBillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCampsRoute = AdminCampsRouteImport.update({
+  id: '/camps',
+  path: '/camps',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminDemoAccountsRoute = AdminDemoAccountsRouteImport.update({
   id: '/demo-accounts',
   path: '/demo-accounts',
@@ -166,6 +183,16 @@ const AdminEscalationsRoute = AdminEscalationsRouteImport.update({
 const AdminInventoryRoute = AdminInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOutreachRoute = AdminOutreachRouteImport.update({
+  id: '/outreach',
+  path: '/outreach',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSimulatorRoute = AdminSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminStaffRoute = AdminStaffRouteImport.update({
@@ -273,6 +300,16 @@ const StaffReviewsRoute = StaffReviewsRouteImport.update({
   path: '/staff/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminCampsCampIdRoute = AdminCampsCampIdRouteImport.update({
+  id: '/$campId',
+  path: '/$campId',
+  getParentRoute: () => AdminCampsRoute,
+} as any)
+const AdminOutreachJourneyIdRoute = AdminOutreachJourneyIdRouteImport.update({
+  id: '/$journeyId',
+  path: '/$journeyId',
+  getParentRoute: () => AdminOutreachRoute,
+} as any)
 const ApiDoctorAvailabilityRoute = ApiDoctorAvailabilityRouteImport.update({
   id: '/api/doctor/availability',
   path: '/api/doctor/availability',
@@ -315,6 +352,11 @@ const ApiTwilioSendSmsRoute = ApiTwilioSendSmsRouteImport.update({
   path: '/api/twilio/send-sms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVoiceKokoroTtsRoute = ApiVoiceKokoroTtsRouteImport.update({
+  id: '/api/voice/kokoro-tts',
+  path: '/api/voice/kokoro-tts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DoctorPatientsPatientIdRoute = DoctorPatientsPatientIdRouteImport.update({
   id: '/patients/$patientId',
   path: '/patients/$patientId',
@@ -348,12 +390,16 @@ export interface FileRoutesByFullPath {
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/billing': typeof AdminBillingRoute
+  '/admin/camps': typeof AdminCampsRouteWithChildren
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/outreach': typeof AdminOutreachRouteWithChildren
+  '/admin/simulator': typeof AdminSimulatorRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -376,6 +422,8 @@ export interface FileRoutesByFullPath {
   '/doctor/': typeof DoctorIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
+  '/admin/camps/$campId': typeof AdminCampsCampIdRoute
+  '/admin/outreach/$journeyId': typeof AdminOutreachJourneyIdRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -384,6 +432,7 @@ export interface FileRoutesByFullPath {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -400,12 +449,16 @@ export interface FileRoutesByTo {
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/billing': typeof AdminBillingRoute
+  '/admin/camps': typeof AdminCampsRouteWithChildren
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/outreach': typeof AdminOutreachRouteWithChildren
+  '/admin/simulator': typeof AdminSimulatorRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -428,6 +481,8 @@ export interface FileRoutesByTo {
   '/doctor': typeof DoctorIndexRoute
   '/patient': typeof PatientIndexRoute
   '/specialties': typeof SpecialtiesIndexRoute
+  '/admin/camps/$campId': typeof AdminCampsCampIdRoute
+  '/admin/outreach/$journeyId': typeof AdminOutreachJourneyIdRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -436,6 +491,7 @@ export interface FileRoutesByTo {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -456,12 +512,16 @@ export interface FileRoutesById {
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/billing': typeof AdminBillingRoute
+  '/admin/camps': typeof AdminCampsRouteWithChildren
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/outreach': typeof AdminOutreachRouteWithChildren
+  '/admin/simulator': typeof AdminSimulatorRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -484,6 +544,8 @@ export interface FileRoutesById {
   '/doctor/': typeof DoctorIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
+  '/admin/camps/$campId': typeof AdminCampsCampIdRoute
+  '/admin/outreach/$journeyId': typeof AdminOutreachJourneyIdRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -492,6 +554,7 @@ export interface FileRoutesById {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -513,12 +576,16 @@ export interface FileRouteTypes {
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
+    | '/admin/alerts'
     | '/admin/appointments'
     | '/admin/audit'
     | '/admin/billing'
+    | '/admin/camps'
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/outreach'
+    | '/admin/simulator'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -541,6 +608,8 @@ export interface FileRouteTypes {
     | '/doctor/'
     | '/patient/'
     | '/specialties/'
+    | '/admin/camps/$campId'
+    | '/admin/outreach/$journeyId'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -549,6 +618,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -565,12 +635,16 @@ export interface FileRouteTypes {
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
+    | '/admin/alerts'
     | '/admin/appointments'
     | '/admin/audit'
     | '/admin/billing'
+    | '/admin/camps'
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/outreach'
+    | '/admin/simulator'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -593,6 +667,8 @@ export interface FileRouteTypes {
     | '/doctor'
     | '/patient'
     | '/specialties'
+    | '/admin/camps/$campId'
+    | '/admin/outreach/$journeyId'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -601,6 +677,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -620,12 +697,16 @@ export interface FileRouteTypes {
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
+    | '/admin/alerts'
     | '/admin/appointments'
     | '/admin/audit'
     | '/admin/billing'
+    | '/admin/camps'
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/outreach'
+    | '/admin/simulator'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -648,6 +729,8 @@ export interface FileRouteTypes {
     | '/doctor/'
     | '/patient/'
     | '/specialties/'
+    | '/admin/camps/$campId'
+    | '/admin/outreach/$journeyId'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -656,6 +739,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -687,6 +771,7 @@ export interface RootRouteChildren {
   ApiTwilioReminderJobRoute: typeof ApiTwilioReminderJobRoute
   ApiTwilioScheduleReminderRoute: typeof ApiTwilioScheduleReminderRoute
   ApiTwilioSendSmsRoute: typeof ApiTwilioSendSmsRoute
+  ApiVoiceKokoroTtsRoute: typeof ApiVoiceKokoroTtsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -796,6 +881,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAiActivityRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/alerts': {
+      id: '/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AdminAlertsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/appointments': {
       id: '/admin/appointments'
       path: '/appointments'
@@ -817,6 +909,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBillingRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/camps': {
+      id: '/admin/camps'
+      path: '/camps'
+      fullPath: '/admin/camps'
+      preLoaderRoute: typeof AdminCampsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/demo-accounts': {
       id: '/admin/demo-accounts'
       path: '/demo-accounts'
@@ -836,6 +935,20 @@ declare module '@tanstack/react-router' {
       path: '/inventory'
       fullPath: '/admin/inventory'
       preLoaderRoute: typeof AdminInventoryRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/outreach': {
+      id: '/admin/outreach'
+      path: '/outreach'
+      fullPath: '/admin/outreach'
+      preLoaderRoute: typeof AdminOutreachRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/simulator': {
+      id: '/admin/simulator'
+      path: '/simulator'
+      fullPath: '/admin/simulator'
+      preLoaderRoute: typeof AdminSimulatorRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/staff': {
@@ -985,6 +1098,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/camps/$campId': {
+      id: '/admin/camps/$campId'
+      path: '/$campId'
+      fullPath: '/admin/camps/$campId'
+      preLoaderRoute: typeof AdminCampsCampIdRouteImport
+      parentRoute: typeof AdminCampsRoute
+    }
+    '/admin/outreach/$journeyId': {
+      id: '/admin/outreach/$journeyId'
+      path: '/$journeyId'
+      fullPath: '/admin/outreach/$journeyId'
+      preLoaderRoute: typeof AdminOutreachJourneyIdRouteImport
+      parentRoute: typeof AdminOutreachRoute
+    }
     '/api/doctor/availability': {
       id: '/api/doctor/availability'
       path: '/api/doctor/availability'
@@ -1041,6 +1168,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTwilioSendSmsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/voice/kokoro-tts': {
+      id: '/api/voice/kokoro-tts'
+      path: '/api/voice/kokoro-tts'
+      fullPath: '/api/voice/kokoro-tts'
+      preLoaderRoute: typeof ApiVoiceKokoroTtsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/doctor/patients/$patientId': {
       id: '/doctor/patients/$patientId'
       path: '/patients/$patientId'
@@ -1065,26 +1199,58 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminCampsRouteChildren {
+  AdminCampsCampIdRoute: typeof AdminCampsCampIdRoute
+}
+
+const AdminCampsRouteChildren: AdminCampsRouteChildren = {
+  AdminCampsCampIdRoute: AdminCampsCampIdRoute,
+}
+
+const AdminCampsRouteWithChildren = AdminCampsRoute._addFileChildren(
+  AdminCampsRouteChildren,
+)
+
+interface AdminOutreachRouteChildren {
+  AdminOutreachJourneyIdRoute: typeof AdminOutreachJourneyIdRoute
+}
+
+const AdminOutreachRouteChildren: AdminOutreachRouteChildren = {
+  AdminOutreachJourneyIdRoute: AdminOutreachJourneyIdRoute,
+}
+
+const AdminOutreachRouteWithChildren = AdminOutreachRoute._addFileChildren(
+  AdminOutreachRouteChildren,
+)
+
 interface AdminRouteChildren {
   AdminAiActivityRoute: typeof AdminAiActivityRoute
+  AdminAlertsRoute: typeof AdminAlertsRoute
   AdminAppointmentsRoute: typeof AdminAppointmentsRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminBillingRoute: typeof AdminBillingRoute
+  AdminCampsRoute: typeof AdminCampsRouteWithChildren
   AdminDemoAccountsRoute: typeof AdminDemoAccountsRoute
   AdminEscalationsRoute: typeof AdminEscalationsRoute
   AdminInventoryRoute: typeof AdminInventoryRoute
+  AdminOutreachRoute: typeof AdminOutreachRouteWithChildren
+  AdminSimulatorRoute: typeof AdminSimulatorRoute
   AdminStaffRoute: typeof AdminStaffRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAiActivityRoute: AdminAiActivityRoute,
+  AdminAlertsRoute: AdminAlertsRoute,
   AdminAppointmentsRoute: AdminAppointmentsRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminBillingRoute: AdminBillingRoute,
+  AdminCampsRoute: AdminCampsRouteWithChildren,
   AdminDemoAccountsRoute: AdminDemoAccountsRoute,
   AdminEscalationsRoute: AdminEscalationsRoute,
   AdminInventoryRoute: AdminInventoryRoute,
+  AdminOutreachRoute: AdminOutreachRouteWithChildren,
+  AdminSimulatorRoute: AdminSimulatorRoute,
   AdminStaffRoute: AdminStaffRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -1186,6 +1352,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTwilioReminderJobRoute: ApiTwilioReminderJobRoute,
   ApiTwilioScheduleReminderRoute: ApiTwilioScheduleReminderRoute,
   ApiTwilioSendSmsRoute: ApiTwilioSendSmsRoute,
+  ApiVoiceKokoroTtsRoute: ApiVoiceKokoroTtsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

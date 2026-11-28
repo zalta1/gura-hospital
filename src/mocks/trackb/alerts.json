@@ -1,0 +1,36 @@
+[
+  {
+    "id": "tb-alt-01",
+    "patientId": "tb-pat-08",
+    "journeyId": "tb-jrn-06",
+    "sourceMessageId": "tb-msg-0602",
+    "reason": "Patient reported frequent headaches since the camp (screening BP was flagged for nurse review)",
+    "severity": "high",
+    "status": "open",
+    "assignedTo": null,
+    "notes": [],
+    "createdAt": "@-140h",
+    "acknowledgedAt": null,
+    "resolvedAt": null
+  },
+  {
+    "id": "tb-alt-02",
+    "patientId": "tb-pat-04",
+    "journeyId": "tb-jrn-04",
+    "sourceMessageId": "tb-msg-0402",
+    "reason": "Patient reported ankle swelling after discharge",
+    "severity": "high",
+    "status": "resolved",
+    "assignedTo": "Priya Nair",
+    "notes": [
+      {
+        "by": "Priya Nair",
+        "at": "@-228h",
+        "body": "Called patient. Cardiology clinic review arranged for this week."
+      }
+    ],
+    "createdAt": "@-230h",
+    "acknowledgedAt": "@-229h",
+    "resolvedAt": "@-228h"
+  }
+]
