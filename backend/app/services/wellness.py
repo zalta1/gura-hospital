@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.ai_layer import rules
+
 QUESTIONS: list[dict[str, Any]] = [
     {
         "id": "feeling",
@@ -57,6 +59,13 @@ QUESTIONS: list[dict[str, Any]] = [
         "type": "yesno",
         "options": ["yes", "no"],
     },
+    {
+        "id": "notes",
+        "text": "Anything else you want your doctor to know? (optional)",
+        "text_sw": "Kuna jambo lingine ungependa daktari wako ajue? (si lazima)",
+        "type": "text",
+        "options": None,
+    },
 ]
 
 QUESTION_IDS = [q["id"] for q in QUESTIONS]
@@ -69,6 +78,24 @@ _SHORT_LABELS = {
     "chest_pain": "Chest pain",
     "fainting": "Fainting/confusion",
     "medicines": "Taking medicines as prescribed",
+    "notes": "Notes",
+}
+
+NOTES_MAX = 1000
+
+# rules.detect_emergency category -> human label for the doctor.
+_EMERGENCY_LABELS = {
+    "breathing": "difficulty breathing",
+    "chest_pain": "chest pain",
+    "unconscious": "fainting / unresponsive",
+    "seizure": "seizure",
+    "bleeding": "heavy bleeding",
+    "stroke": "possible stroke signs",
+    "self_harm": "self-harm",
+    "poison_overdose": "poisoning / overdose",
+    "airway_allergy": "airway swelling",
+    "infant_danger": "infant danger sign",
+    "pregnancy_danger": "pregnancy danger sign",
 }
 
 _SEVERITY_RANK = {"medium": 1, "high": 2}
@@ -108,6 +135,10 @@ def normalize_answers(answers: dict[str, Any]) -> dict[str, Any]:
             p = _pain(raw)
             if p is not None:
                 out[qid] = p
+        elif qid == "notes":
+            text = str(raw).strip()[:NOTES_MAX] if isinstance(raw, (str, int, float)) else ""
+            if text:
+                out[qid] = text
         elif qid == "feeling":
             s = str(raw).strip().lower() if raw is not None else ""
             if s in ("better", "same", "worse"):
@@ -146,6 +177,14 @@ def evaluate_red_flags(answers: dict[str, Any]) -> list[dict[str, str]]:
         add("medicines_missed", "Not taking medicines as prescribed", "medium")
     if pain is not None and 6 <= pain <= 7:
         add("pain_moderate", f"Pain score {pain}/10", "medium")
+    # Free-text notes (deterministic rules from app.ai_layer.rules)
+    notes = a.get("notes")
+    if notes:
+        for cat in rules.detect_emergency(notes):
+            add(f"emergency_{cat}", f"Free-text mentions: {_EMERGENCY_LABELS.get(cat, cat.replace('_', ' '))}", "high")
+        c = rules.rule_classify_checkin(notes)
+        if c.get("feeling") == "worse" or c.get("needs_callback"):
+            add("checkin_worse", "Patient says they feel worse - nurse/doctor callback", "medium")
     return flags
 
 

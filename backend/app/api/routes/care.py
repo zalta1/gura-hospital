@@ -17,9 +17,11 @@ from app.api.schemas_care import (
     Alert,
     ApproveRequest,
     AssignmentOut,
+    CareBrief,
     CareMe,
     DemoDoctor,
     DemoPatient,
+    DoctorMessage,
     DoctorPatientDetail,
     DoctorPatientRow,
     DoctorRef,
@@ -41,7 +43,8 @@ from app.core.security import create_access_token, hash_password
 from app.db.models import Patient, Provider, Role, User, UserRole
 from app.db.models_care import CareAlert, CareAssignment, CareMessage, WellnessCheck
 from app.db.session import get_db
-from app.services import ai, wellness
+from app.ai_layer import rules
+from app.services import ai, care_brief, wellness
 
 router = APIRouter(prefix="/care", tags=["care"])
 
@@ -72,6 +75,19 @@ def _msg_out(m: CareMessage) -> Message:
         id=m.id, patient_id=m.patient_id, provider_id=m.provider_id, sender=m.sender, kind=m.kind,
         status=m.status, body=m.body, created_at=m.created_at, approved_by=m.approved_by,
     )
+
+
+def _safety_flags(m: CareMessage) -> list[str]:
+    """Emergency categories in a patient CHAT message (computed on read; never stored, never shown to patients).
+    Wellness summaries are excluded: their labels ("Difficulty breathing: no") would false-match, and wellness
+    answers already raise their own CareAlert."""
+    if m.sender != "patient" or m.kind != "chat" or not m.body:
+        return []
+    return rules.detect_emergency(m.body)
+
+
+def _doctor_msg_out(m: CareMessage) -> DoctorMessage:
+    return DoctorMessage(**_msg_out(m).model_dump(), safety_flags=_safety_flags(m))
 
 
 def _alert_out(a: CareAlert, patient: Patient | None) -> Alert:
@@ -336,6 +352,13 @@ def doctor_patients(
         open_alerts = db.scalars(
             select(CareAlert).where(CareAlert.patient_id == p.id, CareAlert.status == "open")
         ).all()
+        recent_patient = db.scalars(
+            select(CareMessage)
+            .where(CareMessage.patient_id == p.id, CareMessage.sender == "patient", CareMessage.status == "sent")
+            .order_by(CareMessage.created_at.desc())
+            .limit(10)
+        ).all()
+        chat_flag = any(_safety_flags(m) for m in recent_patient)
         sev = None
         for al in open_alerts:
             if wellness.severity_rank(al.severity) > wellness.severity_rank(sev):
@@ -345,6 +368,7 @@ def doctor_patients(
                 patient_id=p.id, name=_patient_name(p), mrn=p.mrn, visit_reason=a.visit_reason, ward=a.ward,
                 last_message=last.body if last else None, last_message_at=last.created_at if last else None,
                 unread=unread, open_alerts=len(open_alerts), max_severity=sev,
+                chat_safety_flag=chat_flag,
             )
         )
     rows.sort(key=lambda r: r.last_message_at.timestamp() if r.last_message_at else 0.0, reverse=True)
@@ -376,7 +400,7 @@ def doctor_patient_detail(
             provider_id=a.provider_id, doctor_name=_doctor_name(prov) if prov else "",
             visit_reason=a.visit_reason, visit_date=a.visit_date, ward=a.ward,
         ),
-        messages=[_msg_out(m) for m in messages],
+        messages=[_doctor_msg_out(m) for m in messages],
         wellness_checks=[
             WellnessCheckOut(id=c.id, answers=c.answers or {}, red_flags=c.red_flags or [], created_at=c.created_at)
             for c in checks
@@ -385,6 +409,14 @@ def doctor_patient_detail(
     )
     db.commit()
     return out
+
+
+@router.get("/doctor/patients/{patient_id}/brief", response_model=CareBrief)
+def doctor_patient_brief(
+    patient_id: UUID, ctx: SessionContext = Depends(get_current_context), db: Session = Depends(get_db)
+) -> CareBrief:
+    patient, a = _doctor_patient(db, ctx, patient_id)
+    return CareBrief(**care_brief.build_brief(db, patient, a))
 
 
 @router.post("/doctor/patients/{patient_id}/messages", response_model=Message)
@@ -423,11 +455,15 @@ def doctor_ai_draft(
     open_alert = db.scalar(
         select(CareAlert.id).where(CareAlert.patient_id == patient.id, CareAlert.status == "open").limit(1)
     )
+    # Emergency wording in the latest patient chat message also switches the draft to the urgent template
+    # (no CareAlert is created from chat).
+    latest_patient = next((m for m in recent if m.sender == "patient"), None)
+    chat_flags = _safety_flags(latest_patient) if latest_patient else []
     text, source = ai.draft_doctor_reply(
         _patient_name(patient),
         [{"sender": m.sender, "body": m.body} for m in reversed(recent)],
         {"answers": latest.answers, "red_flags": latest.red_flags} if latest else None,
-        open_red_flags=open_alert is not None,
+        open_red_flags=open_alert is not None or bool(chat_flags),
     )
     m = CareMessage(
         organization_id=patient.organization_id, patient_id=patient.id, provider_id=a.provider_id,
