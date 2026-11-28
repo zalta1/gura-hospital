@@ -5,6 +5,7 @@ from app.api.routes import (
     appointments,
     auth,
     bookings,
+    care,
     engagements,
     escalations,
     followups,
@@ -31,6 +32,7 @@ api_router.include_router(bookings.router)
 api_router.include_router(referrals.router)
 api_router.include_router(engagements.router)
 api_router.include_router(ai.router)
+api_router.include_router(care.router)
 
 
 def include_ws(app) -> None:

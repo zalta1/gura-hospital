@@ -310,3 +310,109 @@ def explain_status(lab: LabOrder) -> tuple[str, Literal["fallback", "claude"]]:
         except ValidationError:
             logger.warning("Claude explanation failed validation; using fallback.")
     return explain_status_fallback(lab), "fallback"
+
+
+# ---------------------------------------------------------------- Care Connect: doctor reply draft
+# A DRAFT only: the doctor must approve (optionally edit) it before the patient sees it.
+_SWAHILI_WORDS = frozenset(
+    "habari asante sana nina nimekuwa ninajisikia najisikia sijambo mimi wewe yako yangu leo kesho jana "
+    "daktari dawa homa maumivu kifua kupumua tafadhali ndiyo ndio hapana bado vizuri vibaya nzuri "
+    "mbaya kidogo hospitali nimepata naomba je lakini kwa na ya wa sasa hivi mchana usiku asubuhi".split()
+)
+
+
+def detect_language(texts: list[str]) -> Literal["en", "sw"]:
+    """Very small heuristic: Swahili if Swahili words make up a good share of the patient's text."""
+    words = re.findall(r"[a-zA-Z']+", " ".join(t or "" for t in texts).lower())
+    if not words:
+        return "en"
+    sw = sum(1 for w in words if w in _SWAHILI_WORDS)
+    return "sw" if sw >= 2 and sw / len(words) >= 0.2 else "en"
+
+
+def _first_name(patient_name: str) -> str:
+    parts = (patient_name or "").split()
+    return parts[0] if parts else "there"
+
+
+def draft_doctor_reply_fallback(
+    patient_name: str, language: Literal["en", "sw"], needs_to_be_seen: bool
+) -> str:
+    first = _first_name(patient_name)
+    if language == "sw":
+        if needs_to_be_seen:
+            return (
+                f"Habari {first}, asante kwa taarifa yako. Ningependa uje hospitalini ili tukuone leo. "
+                "Timu yetu ya huduma itakupigia simu hivi punde kupanga hili. Ukijisikia vibaya zaidi "
+                "kabla ya hapo, tafadhali nenda hospitali iliyo karibu mara moja."
+            )
+        return (
+            f"Habari {first}, asante kwa ujumbe wako. Nimeusoma na ninafurahi umewasiliana nasi. "
+            "Tafadhali endelea kufuata mpango tuliozungumza wakati wa ziara yako, na uniandikie hapa "
+            "kama kuna mabadiliko yoyote."
+        )
+    if needs_to_be_seen:
+        return (
+            f"Hello {first}, thank you for letting us know. I would like you to come in so we can see "
+            "you today. Our care team will call you shortly to arrange this. If you feel much worse "
+            "before then, please go to the nearest hospital right away."
+        )
+    return (
+        f"Hello {first}, thank you for your message. I have read it and I'm glad you reached out. "
+        "Please keep following the plan we discussed at your visit, and message me here if anything changes."
+    )
+
+
+class DoctorReplyDraft(BaseModel):
+    reply: str = Field(min_length=1, max_length=700)
+
+
+_DRAFT_SYSTEM = (
+    "You draft a short (2-4 sentences), warm reply from a Kenyan hospital doctor to their own patient "
+    "in a follow-up chat. The doctor will review and edit it before sending. Reply in the language "
+    "given (en = English, sw = Swahili). NEVER diagnose, interpret results, name diseases, or give "
+    "treatment or dosing advice. Do not mention alerts or red flags. "
+    'Reply with ONLY a JSON object: {"reply": "..."}'
+)
+
+
+def draft_doctor_reply(
+    patient_name: str,
+    recent_messages: list[dict],
+    latest_wellness: dict | None = None,
+    open_red_flags: bool | None = None,
+) -> tuple[str, Literal["fallback", "claude"]]:
+    """Return (draft_text, source).
+
+    recent_messages: [{"sender": "patient"|"doctor"|"system", "body": str}, ...] oldest first.
+    latest_wellness: {"answers": {...}, "red_flags": [...]} or None.
+    open_red_flags: whether the patient has an open alert; defaults to latest_wellness having flags.
+    Only the first name, language and the last few chat lines are sent to Claude.
+    """
+    patient_texts = [m.get("body", "") for m in recent_messages if m.get("sender") == "patient"]
+    language = detect_language(patient_texts[-5:])
+    if open_red_flags is None:
+        open_red_flags = bool((latest_wellness or {}).get("red_flags"))
+
+    if open_red_flags:
+        # Safety-critical wording is fixed: always the deterministic "please come in" template.
+        return draft_doctor_reply_fallback(patient_name, language, True), "fallback"
+
+    payload = {
+        "patient_first_name": _first_name(patient_name),
+        "language": language,
+        "recent_messages": [
+            {"from": m.get("sender"), "text": (m.get("body") or "")[:500]} for m in recent_messages[-6:]
+        ],
+    }
+    data = _claude_json(_DRAFT_SYSTEM, json.dumps(payload, ensure_ascii=False), max_tokens=350)
+    if data is not None:
+        try:
+            text = DoctorReplyDraft.model_validate(data).reply.strip()
+            if contains_diagnosis_language(text):
+                logger.warning("Claude reply draft contained clinical wording; using fallback.")
+            else:
+                return text, "claude"
+        except ValidationError:
+            logger.warning("Claude reply draft failed validation; using fallback.")
+    return draft_doctor_reply_fallback(patient_name, language, bool(open_red_flags)), "fallback"
