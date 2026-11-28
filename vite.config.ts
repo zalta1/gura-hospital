@@ -1,5 +1,6 @@
 import path from "node:path";
-import type { IncomingMessage } from "node:http";
+import http from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -327,6 +328,51 @@ function gmailNotificationDevPlugin(): Plugin {
   };
 }
 
+/**
+ * Dev proxy for the FastAPI backend (/api/* -> VITE_API_PROXY, default http://127.0.0.1:8000).
+ * Vite's server.proxy is shadowed by the TanStack Start / nitro dev handler, so this runs as an
+ * early middleware. The ElevenLabs/Twilio/notification dev routes above are left alone.
+ */
+function fastapiDevProxyPlugin(): Plugin {
+  const target = new URL(process.env["VITE_API_PROXY"] ?? "http://127.0.0.1:8000");
+  const skip = ["/api/elevenlabs", "/api/twilio", "/api/notifications"];
+  return {
+    name: "fastapi-dev-proxy",
+    enforce: "pre",
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        const url = req.url ?? "";
+        const pathname = url.split("?")[0] ?? "";
+        if (!(pathname === "/api" || pathname.startsWith("/api/")) || skip.some((s) => pathname.startsWith(s))) {
+          next();
+          return;
+        }
+        const headers = { ...req.headers, host: target.host };
+        const upstream = http.request(
+          {
+            protocol: target.protocol,
+            hostname: target.hostname,
+            port: target.port || 80,
+            method: req.method,
+            path: url.replace(/^\/api/, "") || "/",
+            headers,
+          },
+          (up) => {
+            res.writeHead(up.statusCode ?? 502, up.headers);
+            up.pipe(res);
+          },
+        );
+        upstream.on("error", (err) => {
+          res.statusCode = 502;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ detail: `FastAPI backend unreachable at ${target.origin}: ${err.message}` }));
+        });
+        req.pipe(upstream);
+      });
+    },
+  };
+}
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -363,6 +409,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    fastapiDevProxyPlugin(),
     elevenLabsSignedUrlDevPlugin(),
     twilioSendSmsDevPlugin(),
     twilioColdCallDevPlugin(),
