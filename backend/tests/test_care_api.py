@@ -118,7 +118,7 @@ def test_wellness_rules() -> None:
     assert wellness.max_severity(mixed) == "high" and len(mixed) == 3
     assert all(q["text_sw"] for q in wellness.QUESTIONS)
     assert [q["id"] for q in wellness.QUESTIONS] == [
-        "feeling", "pain", "fever", "breathing", "chest_pain", "fainting", "medicines"]
+        "feeling", "pain", "fever", "breathing", "chest_pain", "fainting", "medicines", "notes"]
 
 
 def test_ai_draft_fallback_language_and_flags() -> None:
@@ -281,7 +281,7 @@ def test_ai_draft_approve_without_body_and_reject(client, world) -> None:
 def test_wellness_questions(client) -> None:
     qs = client.get("/care/wellness/questions").json()
     assert {q["id"] for q in qs} == set(wellness.QUESTION_IDS)
-    assert all(q["text_sw"] and q["type"] in ("choice", "scale", "yesno") for q in qs)
+    assert all(q["text_sw"] and q["type"] in ("choice", "scale", "yesno", "text") for q in qs)
 
 
 def test_wellness_without_flags(client, world) -> None:
