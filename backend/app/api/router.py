@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    ai,
     appointments,
     auth,
     bookings,
@@ -29,6 +30,7 @@ api_router.include_router(labs.router)
 api_router.include_router(bookings.router)
 api_router.include_router(referrals.router)
 api_router.include_router(engagements.router)
+api_router.include_router(ai.router)
 
 
 def include_ws(app) -> None:

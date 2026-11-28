@@ -106,3 +106,14 @@ class EngagementCreate(BaseModel):
 
 class EngagementDecision(BaseModel):
     approve: bool
+
+
+# ---- ai ----
+class ParseBookingRequest(BaseModel):
+    text: str = Field(max_length=2000)
+
+    check_required = field_validator("text")(_non_empty)
+
+
+class ExplainStatusRequest(BaseModel):
+    lab_id: UUID
