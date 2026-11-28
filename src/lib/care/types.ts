@@ -52,6 +52,8 @@ export type CareMessage = {
   body: string;
   created_at: string;
   approved_by: string | null;
+  /** Doctor-facing only: emergency categories detected in a patient chat message (computed on read). */
+  safety_flags?: string[];
 };
 
 export type RedFlag = { code: string; label: string; severity: Severity };
@@ -73,7 +75,7 @@ export type WellnessQuestion = {
   id: string;
   text: string;
   text_sw: string;
-  type: "choice" | "scale" | "yesno";
+  type: "choice" | "scale" | "yesno" | "text";
   options?: WellnessOption[];
 };
 
@@ -92,6 +94,8 @@ export type DoctorPatientRow = {
   unread: number;
   open_alerts: number;
   max_severity: Severity | null;
+  /** True when any recent patient chat message carries safety_flags. */
+  chat_safety_flag?: boolean;
 };
 
 export type WellnessCheckRecord = {
@@ -120,4 +124,21 @@ export type DoctorPatientDetail = {
   messages: CareMessage[];
   wellness_checks: WellnessCheckRecord[];
   alerts: CareAlert[];
+};
+
+export type NamesakePatient = {
+  patient_id: string;
+  name: string;
+  mrn: string;
+  ward?: string | null;
+  doctor_name?: string | null;
+};
+
+/** GET /care/doctor/patients/{id}/brief (docs/hackathon/ai-layer.md). Never a diagnosis. */
+export type ClinicianBrief = {
+  mode: "rules" | "live" | string;
+  brief: string;
+  namesakes?: number;
+  namesake_patients?: NamesakePatient[];
+  generated_at?: string;
 };

@@ -45,12 +45,14 @@ Patient (Bearer patient token; only own data):
 - `GET  /care/me` -> `{patient:{id,name,mrn}, doctor:{provider_id,name,specialty}, visit_reason, ward}`
 - `GET  /care/me/messages` -> `[Message]` (status=sent only)
 - `POST /care/me/messages {body}` -> `Message`
-- `GET  /care/wellness/questions` -> `[{id, text, text_sw, type:"choice"|"scale"|"yesno", options?}]`
+- `GET  /care/wellness/questions` -> `[{id, text, text_sw, type:"choice"|"scale"|"yesno"|"text", options?}]`
 - `POST /care/me/wellness {answers:{<id>: value}}` -> `{check_id, message:"Thanks..."}` (NO red flags in the response)
 
 Doctor (Bearer physician token with provider_id; staff/admin may see all):
 - `GET  /care/doctor/patients` -> `[{patient_id,name,mrn,visit_reason,ward,last_message,last_message_at,unread,open_alerts,max_severity}]` sorted alerts first
 - `GET  /care/doctor/patients/{patient_id}` -> `{patient, assignment, messages:[Message incl. drafts], wellness_checks:[...], alerts:[Alert]}` (marks patient msgs read)
+- `GET  /care/doctor/patients/{patient_id}/brief` -> `{mode:"rules"|"live", brief, namesakes, namesake_patients:[{patient_id,name,mrn,ward,doctor_name}], generated_at}`
+  (same auth as patient detail; same-name warning after normalisation, e.g. Mohammed/Mohamed Ahmed; ends "AI-drafted from the hospital record — verify before acting.")
 - `POST /care/doctor/patients/{patient_id}/messages {body}` -> `Message` (typed reply, sent immediately)
 - `POST /care/doctor/patients/{patient_id}/ai-draft` -> `Message` (status=draft, kind=ai_draft; text from app/services/ai.py helpers, offline fallback; Claude only if ANTHROPIC_API_KEY)
 - `POST /care/doctor/messages/{message_id}/approve {body?}` -> `Message` (draft -> sent, optional edit, approved_by/at)
@@ -59,13 +61,19 @@ Doctor (Bearer physician token with provider_id; staff/admin may see all):
 - `POST /care/doctor/alerts/{alert_id}/acknowledge` / `/resolve` -> `Alert`
 
 `Message = {id, patient_id, provider_id, sender, kind, status, body, created_at, approved_by}`
+Doctor patient detail messages additionally carry `safety_flags: [<emergency category>]` (rules.detect_emergency on
+patient chat messages, computed on read; never on patient endpoints; never creates a CareAlert). Doctor patient rows carry
+`chat_safety_flag: bool` (any of the last 10 patient messages flagged). AI draft uses the urgent template when the latest
+patient chat message is flagged.
 `Alert = {id, patient_id, patient_name, severity, reasons:[{code,label,severity}], status, created_at, wellness_check_id}`
 
 ## Wellness questions & rules (backend/app/services/wellness.py)
 ids: `feeling` (better|same|worse), `pain` (0-10), `fever` (yes/no), `breathing` (difficulty breathing), `chest_pain`,
-`fainting` (fainting/confusion), `medicines` (taking medicines as prescribed yes/no).
+`fainting` (fainting/confusion), `medicines` (taking medicines as prescribed yes/no), `notes` (optional free text, type "text").
 - HIGH: breathing=yes, chest_pain=yes, fainting=yes, pain>=8
 - MEDIUM: fever=yes, feeling=worse, medicines=no, pain 6-7
+- notes: each `rules.detect_emergency` category -> HIGH `emergency_<category>` ("Free-text mentions: ..."); 
+  `rules.rule_classify_checkin` worse/needs_callback -> MEDIUM `checkin_worse`.
 Every submitted check is stored as a `kind=wellness`, sender=patient CareMessage summarising the answers (visible to both).
 Any flag -> one CareAlert (severity = max of flags) for the assigned doctor. The alert is doctor-only.
 

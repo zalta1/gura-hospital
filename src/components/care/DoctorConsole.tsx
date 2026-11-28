@@ -8,7 +8,10 @@ import {
   ClipboardCheck,
   Loader2,
   Pencil,
+  RefreshCw,
   Send,
+  Siren,
+  UserRoundSearch,
   ShieldAlert,
   Sparkles,
   X,
@@ -20,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   acknowledgeAlert,
   approveDraft,
+  getClinicianBrief,
   getDoctorAlerts,
   getDoctorPatient,
   getDoctorPatients,
@@ -28,8 +32,8 @@ import {
   resolveAlert,
   sendDoctorMessage,
 } from "@/lib/care/api";
-import type { CareAlert, CareMessage, DoctorPatientRow, Severity } from "@/lib/care/types";
-import { errorText, initials, parseTs, timeLabel } from "@/lib/care/format";
+import type { CareAlert, CareMessage, ClinicianBrief, DoctorPatientRow, Severity } from "@/lib/care/types";
+import { errorText, initials, parseTs, safetyFlagLabel, splitBold, timeLabel } from "@/lib/care/format";
 
 const sevRank = (s: Severity | null | undefined) => (s === "high" ? 2 : s === "medium" ? 1 : 0);
 
@@ -92,7 +96,16 @@ function PatientList({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className={cn("truncate text-sm", p.unread > 0 ? "font-bold" : "font-medium")}>{p.name}</p>
+                  <p className={cn("flex min-w-0 items-center gap-1 text-sm", p.unread > 0 ? "font-bold" : "font-medium")}>
+                    {p.chat_safety_flag ? (
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-destructive ring-2 ring-destructive/25"
+                        title="Emergency words in patient chat"
+                        aria-label="Emergency words in patient chat"
+                      />
+                    ) : null}
+                    <span className="truncate">{p.name}</span>
+                  </p>
                   <span className="shrink-0 text-[10px] text-muted-foreground">{timeLabel(p.last_message_at)}</span>
                 </div>
                 <p className="font-mono text-[10px] text-muted-foreground">{p.mrn}</p>
@@ -194,6 +207,7 @@ function ConsoleMessage({ m }: { m: CareMessage }) {
     );
   }
   const fromDoctor = m.sender === "doctor";
+  const flagged = m.sender === "patient" && Array.isArray(m.safety_flags) && m.safety_flags.length > 0;
   if (m.kind === "wellness") {
     return (
       <div className="max-w-[85%] rounded-2xl rounded-bl-sm border-2 border-gold bg-gold/15 px-3 py-2 shadow-sm">
@@ -211,8 +225,14 @@ function ConsoleMessage({ m }: { m: CareMessage }) {
         className={cn(
           "max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm",
           fromDoctor ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-card",
+          flagged && "ring-2 ring-destructive/60",
         )}
       >
+        {flagged ? (
+          <p className="mb-1 inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-0.5 text-[11px] font-semibold text-destructive-foreground">
+            <Siren className="size-3.5" /> Emergency words: {m.safety_flags!.map(safetyFlagLabel).join(", ")}
+          </p>
+        ) : null}
         <p className="whitespace-pre-wrap break-words">{m.body}</p>
         <p
           className={cn(
@@ -229,6 +249,118 @@ function ConsoleMessage({ m }: { m: CareMessage }) {
           {fromDoctor ? <CheckCheck className="size-3" /> : null}
         </p>
       </div>
+    </div>
+  );
+}
+
+function BriefText({ text }: { text: string }) {
+  return (
+    <div className="space-y-0.5 text-xs leading-relaxed">
+      {text.split(/\r?\n/).map((line, i) =>
+        line.trim() === "" ? (
+          <div key={i} className="h-1.5" />
+        ) : (
+          <p key={i} className="whitespace-pre-wrap break-words">
+            {splitBold(line).map((seg, j) =>
+              seg.bold ? <strong key={j}>{seg.text}</strong> : <span key={j}>{seg.text}</span>,
+            )}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+function BriefCard({
+  providerId,
+  patientId,
+  patientName,
+  ready,
+}: {
+  providerId: string;
+  patientId: string;
+  patientName?: string;
+  ready: boolean;
+}) {
+  // Fetched once per patient selection; refreshed only via the button (not polled).
+  const brief = useQuery<ClinicianBrief>({
+    queryKey: ["care", "doctor", providerId, "brief", patientId],
+    queryFn: () => getClinicianBrief(patientId),
+    enabled: ready && !!patientId,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  const b = brief.data;
+  const namesakes = b?.namesakes ?? b?.namesake_patients?.length ?? 0;
+  const live = b?.mode === "live";
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 font-semibold">
+          <Bot className="size-4 text-primary" /> Clinician brief
+        </p>
+        <span className="flex items-center gap-1.5">
+          {b ? (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                live ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+              )}
+              title={live ? "Generated with AI; verify before acting" : "Generated by deterministic rules"}
+            >
+              {live ? "AI" : "rules"}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            aria-label="Refresh clinician brief"
+            title="Refresh"
+            disabled={brief.isFetching}
+            onClick={() => brief.refetch()}
+            className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-50"
+          >
+            <RefreshCw className={cn("size-3.5", brief.isFetching && "animate-spin")} />
+          </button>
+        </span>
+      </div>
+      {namesakes > 0 ? (
+        <div className="mb-2 rounded-md border-2 border-amber-400 bg-amber-50 p-2 text-xs text-amber-950">
+          <p className="flex items-start gap-1.5 font-semibold">
+            <UserRoundSearch className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              Same-name warning: {namesakes} other patient{namesakes === 1 ? "" : "s"} named{" "}
+              {patientName ?? "this patient"} — confirm MRN/DOB
+            </span>
+          </p>
+          {b?.namesake_patients && b.namesake_patients.length > 0 ? (
+            <ul className="mt-1.5 space-y-1">
+              {b.namesake_patients.map((n) => (
+                <li key={n.patient_id} className="rounded bg-white/70 px-2 py-1">
+                  <span className="font-medium">{n.name}</span> · <span className="font-mono">{n.mrn}</span>
+                  {n.ward ? ` · ${n.ward}` : ""}
+                  {n.doctor_name ? ` · ${n.doctor_name}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {brief.isLoading ? (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="size-3 animate-spin" /> Preparing brief…
+        </p>
+      ) : brief.error ? (
+        <p className="text-xs text-muted-foreground">Brief unavailable: {errorText(brief.error)}</p>
+      ) : b?.brief ? (
+        <BriefText text={b.brief} />
+      ) : (
+        <p className="text-xs text-muted-foreground">No brief yet.</p>
+      )}
+      <p className="mt-2 text-[10px] text-muted-foreground">
+        For the care team only. Not a diagnosis.
+        {b?.generated_at ? ` · ${timeLabel(b.generated_at)}` : ""}
+      </p>
     </div>
   );
 }
@@ -461,6 +593,15 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
             Alerts come only from wellness-check answers and are visible to the care team only. Not a diagnosis.
           </p>
         </div>
+        {selected ? (
+          <BriefCard
+            key={selected}
+            providerId={providerId}
+            patientId={selected}
+            patientName={d?.patient.name ?? selectedRow?.name}
+            ready={ready}
+          />
+        ) : null}
         {d ? (
           <div className="rounded-lg border border-border p-3 text-sm">
             <p className="mb-2 font-semibold">Patient</p>

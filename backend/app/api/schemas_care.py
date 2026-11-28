@@ -63,6 +63,11 @@ class Message(BaseModel):
     approved_by: str | None = None
 
 
+class DoctorMessage(Message):
+    """Doctor-facing only: emergency categories detected in a patient chat message (computed on read)."""
+    safety_flags: list[str] = Field(default_factory=list)
+
+
 class RedFlag(BaseModel):
     code: str
     label: str
@@ -111,7 +116,7 @@ class WellnessQuestion(BaseModel):
     id: str
     text: str
     text_sw: str
-    type: Literal["choice", "scale", "yesno"]
+    type: Literal["choice", "scale", "yesno", "text"]
     options: list[Any] | None = None
 
 
@@ -136,6 +141,7 @@ class DoctorPatientRow(BaseModel):
     unread: int
     open_alerts: int
     max_severity: str | None
+    chat_safety_flag: bool = False
 
 
 class AssignmentOut(BaseModel):
@@ -156,6 +162,22 @@ class WellnessCheckOut(BaseModel):
 class DoctorPatientDetail(BaseModel):
     patient: PatientRef
     assignment: AssignmentOut
-    messages: list[Message]
+    messages: list[DoctorMessage]
     wellness_checks: list[WellnessCheckOut]
     alerts: list[Alert]
+
+
+class NamesakePatient(BaseModel):
+    patient_id: UUID
+    name: str
+    mrn: str | None
+    ward: str | None
+    doctor_name: str | None
+
+
+class CareBrief(BaseModel):
+    mode: Literal["rules", "live"]
+    brief: str
+    namesakes: int
+    namesake_patients: list[NamesakePatient]
+    generated_at: datetime

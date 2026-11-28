@@ -19,6 +19,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from app.ai_layer import rules
 from app.db.models import LabOrder, LabStatus
 from app.services import lab_status
 from app.services.actor import nairobi_today
@@ -48,6 +49,8 @@ class BookingDraft(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     needs_staff_review: Literal[True] = True
     source: Literal["fallback", "claude"] = "fallback"
+    # Set only by parse_booking from rules.detect_emergency - never from model output.
+    emergency: dict | None = None
 
     @field_validator("phone")
     @classmethod
@@ -72,6 +75,9 @@ def _claude_json(system: str, user: str, max_tokens: int = 400) -> dict | None:
     """Return parsed JSON from Claude, or None on missing key / any error."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
+        return None
+    # GURA_AI_MODE=mock forces rules-only everywhere (no paid calls), matching app.ai_layer.
+    if os.environ.get("GURA_AI_MODE", "auto").strip().lower() == "mock":
         return None
     try:
         resp = httpx.post(
@@ -205,8 +211,21 @@ _PARSE_SYSTEM = (
 )
 
 
+def booking_emergency(text: str) -> dict | None:
+    """Deterministic EN/Kiswahili emergency screen (app.ai_layer.rules). Runs before any model."""
+    cats = rules.detect_emergency(text or "")
+    if not cats:
+        return None
+    lang = rules.detect_language(text or "")
+    return {"categories": cats, "language": lang, "reply": rules.emergency_reply(lang, cats, alerted=False)}
+
+
 def parse_booking(text: str) -> BookingDraft:
     today = nairobi_today()
+    emergency = booking_emergency(text)
+    if emergency:
+        # Safety beats booking: no model call, deterministic draft + emergency advice for staff review.
+        return parse_booking_fallback(text, today).model_copy(update={"emergency": emergency})
     data = _claude_json(
         _PARSE_SYSTEM,
         f"Today's date in Africa/Nairobi is {today.isoformat()} ({today.strftime('%A')}).\n"
@@ -215,6 +234,7 @@ def parse_booking(text: str) -> BookingDraft:
     if data is not None:
         try:
             data = {**data, "needs_staff_review": True, "source": "claude"}
+            data.pop("emergency", None)  # the model can never set (or clear) the safety field
             return BookingDraft.model_validate(data)
         except ValidationError:
             logger.warning("Claude booking draft failed validation; using fallback.")
@@ -393,6 +413,9 @@ def draft_doctor_reply(
     language = detect_language(patient_texts[-5:])
     if open_red_flags is None:
         open_red_flags = bool((latest_wellness or {}).get("red_flags"))
+    # Union with the ported deterministic emergency rules over recent patient lines (EN + Kiswahili).
+    if not open_red_flags and any(rules.detect_emergency(t or "") for t in patient_texts[-5:]):
+        open_red_flags = True
 
     if open_red_flags:
         # Safety-critical wording is fixed: always the deterministic "please come in" template.
