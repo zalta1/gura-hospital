@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test:api": "cd backend && python -m pytest",
     "test:slots": "tsx --test src/lib/portal/availability.test.ts",
+    "test:trackb": "tsx --test src/lib/trackb/local-store.test.ts",
     "supabase:start": "npx supabase start",
     "supabase:stop": "npx supabase stop",
     "supabase:status": "npx supabase status",
