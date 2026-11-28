@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tb-apt-01",
+    "patientId": "tb-pat-01",
+    "reason": "Inpatient stay · pneumonia recovery",
+    "dischargedAt": "@-30h"
+  },
+  {
+    "id": "tb-apt-02",
+    "patientId": "tb-pat-02",
+    "reason": "Inpatient stay · knee replacement",
+    "dischargedAt": "@-80h"
+  },
+  {
+    "id": "tb-apt-03",
+    "patientId": "tb-pat-03",
+    "reason": "Day surgery · hernia repair",
+    "dischargedAt": "@-120h"
+  },
+  {
+    "id": "tb-apt-04",
+    "patientId": "tb-pat-04",
+    "reason": "Inpatient stay · heart failure",
+    "dischargedAt": "@-240h"
+  },
+  {
+    "id": "tb-apt-05",
+    "patientId": "tb-pat-05",
+    "reason": "Inpatient stay · diabetes management",
+    "dischargedAt": "@-20h"
+  },
+  {
+    "id": "tb-apt-06",
+    "patientId": "tb-pat-06",
+    "reason": "Maternity · postnatal discharge",
+    "dischargedAt": "@-5h"
+  }
+]

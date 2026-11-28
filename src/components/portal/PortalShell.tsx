@@ -10,6 +10,8 @@ export type PortalNavItem = {
   to: string;
   label: string;
   icon?: LucideIcon;
+  /** Optional section heading; consecutive items with the same group render under one label. */
+  group?: string;
 };
 
 type Props = {
@@ -42,13 +44,17 @@ export function PortalShell({ title, navItems, children }: Props) {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const active =
               pathname === item.to || (item.to !== "/admin" && item.to !== "/doctor" && pathname.startsWith(item.to));
             const Icon = item.icon;
+            const groupStart = item.group && item.group !== navItems[index - 1]?.group;
             return (
+              <div key={item.to}>
+              {groupStart ? (
+                <p className="px-3 pb-1 pt-4 text-[10px] uppercase tracking-[0.14em] text-gold">{item.group}</p>
+              ) : null}
               <Link
-                key={item.to}
                 to={item.to as never}
                 activeOptions={{ exact: item.to === "/admin" || item.to === "/doctor" }}
                 className={cn(
@@ -61,6 +67,7 @@ export function PortalShell({ title, navItems, children }: Props) {
                 {Icon ? <Icon className="size-4 shrink-0" /> : null}
                 {item.label}
               </Link>
+              </div>
             );
           })}
         </nav>

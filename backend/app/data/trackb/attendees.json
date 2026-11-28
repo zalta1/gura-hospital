@@ -1,0 +1,74 @@
+[
+  {
+    "id": "tb-att-01",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-07",
+    "systolic": 148,
+    "diastolic": 92,
+    "glucose": 110,
+    "outreachStatus": "reached",
+    "journeyId": "tb-jrn-05",
+    "attempts": 2,
+    "createdAt": "@-154h"
+  },
+  {
+    "id": "tb-att-02",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-08",
+    "systolic": 162,
+    "diastolic": 98,
+    "glucose": 95,
+    "outreachStatus": "replied",
+    "journeyId": "tb-jrn-06",
+    "attempts": 1,
+    "createdAt": "@-154h"
+  },
+  {
+    "id": "tb-att-03",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-09",
+    "systolic": 128,
+    "diastolic": 82,
+    "glucose": 236,
+    "outreachStatus": "booked",
+    "journeyId": "tb-jrn-07",
+    "attempts": 1,
+    "createdAt": "@-154h"
+  },
+  {
+    "id": "tb-att-04",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-10",
+    "systolic": 150,
+    "diastolic": 95,
+    "glucose": 180,
+    "outreachStatus": "no_consent",
+    "journeyId": null,
+    "attempts": 0,
+    "createdAt": "@-154h"
+  },
+  {
+    "id": "tb-att-05",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-11",
+    "systolic": 135,
+    "diastolic": 85,
+    "glucose": 120,
+    "outreachStatus": "lost",
+    "journeyId": "tb-jrn-08",
+    "attempts": 3,
+    "createdAt": "@-154h"
+  },
+  {
+    "id": "tb-att-06",
+    "campId": "tb-camp-01",
+    "patientId": "tb-pat-12",
+    "systolic": 142,
+    "diastolic": 88,
+    "glucose": 205,
+    "outreachStatus": "not_started",
+    "journeyId": null,
+    "attempts": 0,
+    "createdAt": "@-153h"
+  }
+]
