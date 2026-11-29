@@ -40,6 +40,7 @@ import { Route as ApiSlotsRouteImport } from './routes/api.slots'
 import { Route as CareIndexRouteImport } from './routes/care.index'
 import { Route as DoctorIndexRouteImport } from './routes/doctor.index'
 import { Route as DoctorAvailabilityRouteImport } from './routes/doctor.availability'
+import { Route as DoctorCareRouteImport } from './routes/doctor.care'
 import { Route as DoctorFollowupsRouteImport } from './routes/doctor.followups'
 import { Route as PatientIndexRouteImport } from './routes/patient.index'
 import { Route as PatientAppointmentsRouteImport } from './routes/patient.appointments'
@@ -228,6 +229,11 @@ const DoctorIndexRoute = DoctorIndexRouteImport.update({
 const DoctorAvailabilityRoute = DoctorAvailabilityRouteImport.update({
   id: '/availability',
   path: '/availability',
+  getParentRoute: () => DoctorRoute,
+} as any)
+const DoctorCareRoute = DoctorCareRouteImport.update({
+  id: '/care',
+  path: '/care',
   getParentRoute: () => DoctorRoute,
 } as any)
 const DoctorFollowupsRoute = DoctorFollowupsRouteImport.update({
@@ -434,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
+  '/doctor/care': typeof DoctorCareRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
@@ -497,6 +504,7 @@ export interface FileRoutesByTo {
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
+  '/doctor/care': typeof DoctorCareRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
@@ -565,6 +573,7 @@ export interface FileRoutesById {
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
+  '/doctor/care': typeof DoctorCareRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
@@ -634,6 +643,7 @@ export interface FileRouteTypes {
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
+    | '/doctor/care'
     | '/doctor/followups'
     | '/patient/appointments'
     | '/patient/billing'
@@ -697,6 +707,7 @@ export interface FileRouteTypes {
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
+    | '/doctor/care'
     | '/doctor/followups'
     | '/patient/appointments'
     | '/patient/billing'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
+    | '/doctor/care'
     | '/doctor/followups'
     | '/patient/appointments'
     | '/patient/billing'
@@ -1050,6 +1062,13 @@ declare module '@tanstack/react-router' {
       path: '/availability'
       fullPath: '/doctor/availability'
       preLoaderRoute: typeof DoctorAvailabilityRouteImport
+      parentRoute: typeof DoctorRoute
+    }
+    '/doctor/care': {
+      id: '/doctor/care'
+      path: '/care'
+      fullPath: '/doctor/care'
+      preLoaderRoute: typeof DoctorCareRouteImport
       parentRoute: typeof DoctorRoute
     }
     '/doctor/followups': {
@@ -1386,6 +1405,7 @@ const DoctorPatientsPatientIdRouteWithChildren =
 
 interface DoctorRouteChildren {
   DoctorAvailabilityRoute: typeof DoctorAvailabilityRoute
+  DoctorCareRoute: typeof DoctorCareRoute
   DoctorFollowupsRoute: typeof DoctorFollowupsRoute
   DoctorIndexRoute: typeof DoctorIndexRoute
   DoctorPatientsPatientIdRoute: typeof DoctorPatientsPatientIdRouteWithChildren
@@ -1393,6 +1413,7 @@ interface DoctorRouteChildren {
 
 const DoctorRouteChildren: DoctorRouteChildren = {
   DoctorAvailabilityRoute: DoctorAvailabilityRoute,
+  DoctorCareRoute: DoctorCareRoute,
   DoctorFollowupsRoute: DoctorFollowupsRoute,
   DoctorIndexRoute: DoctorIndexRoute,
   DoctorPatientsPatientIdRoute: DoctorPatientsPatientIdRouteWithChildren,

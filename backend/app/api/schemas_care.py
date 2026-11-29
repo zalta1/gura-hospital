@@ -181,3 +181,9 @@ class CareBrief(BaseModel):
     namesakes: int
     namesake_patients: list[NamesakePatient]
     generated_at: datetime
+
+
+class ProviderLookup(BaseModel):
+    provider_id: UUID
+    name: str
+    slug: str

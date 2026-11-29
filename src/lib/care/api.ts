@@ -76,6 +76,20 @@ const post = (body?: unknown): RequestInit => ({
 export const listDemoPatients = () => apiFetch<DemoPatient[]>("/care/demo-patients");
 export const listDemoDoctors = () => apiFetch<DemoDoctor[]>("/care/demo-doctors");
 
+export type CareProviderLookup = { provider_id: string; name: string; slug: string };
+
+export function lookupCareProvider(q: {
+  slug?: string | null | undefined;
+  email?: string | null | undefined;
+  name?: string | null | undefined;
+}): Promise<CareProviderLookup> {
+  const p = new URLSearchParams();
+  if (q.slug) p.set("slug", q.slug);
+  if (q.email) p.set("email", q.email);
+  if (q.name) p.set("name", q.name);
+  return apiFetch<CareProviderLookup>(`/care/providers/lookup?${p.toString()}`);
+}
+
 export async function startPatientSession(patientId: string): Promise<PatientSession> {
   const s = await apiFetch<PatientSession>("/care/patient-session", post({ patient_id: patientId }));
   sessionStorage.setItem(PATIENT_KEY, JSON.stringify(s));

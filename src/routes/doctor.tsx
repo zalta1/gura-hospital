@@ -1,11 +1,12 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, CalendarDays, MessageSquareHeart, Stethoscope } from "lucide-react";
+import { CalendarClock, CalendarDays, ClipboardList, MessageSquareHeart, Stethoscope } from "lucide-react";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { requirePortalRoles } from "@/lib/portal/portal-guard";
 
 const doctorNav = [
   { to: "/doctor", label: "My Appointments", icon: CalendarDays },
-  { to: "/doctor/followups", label: "Follow-up Results", icon: MessageSquareHeart },
+  { to: "/doctor/care", label: "Patient follow-ups", icon: MessageSquareHeart },
+  { to: "/doctor/followups", label: "Follow-up Results", icon: ClipboardList },
   { to: "/doctor/availability", label: "My Availability", icon: CalendarClock },
 ];
 

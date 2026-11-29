@@ -45,6 +45,9 @@ function hexPad(input: string, len: number) {
 export function slugForDoctorId(doctorId: string) {
   if (doctorId === LOCAL_AMARA_DOCTOR_ID) return "amara-velloso";
   if (doctorId === LOCAL_CALLUM_DOCTOR_ID) return "callum-whitfield";
+  for (const doc of doctorAccountsFromPhysicians()) {
+    if (doctorIdForSlug(doc.slug) === doctorId) return doc.slug;
+  }
   return null;
 }
 

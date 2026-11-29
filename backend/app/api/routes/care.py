@@ -4,6 +4,9 @@ Contract: docs/hackathon/care-contract.md. Fictional data only; nothing here pro
 """
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -20,6 +23,7 @@ from app.api.schemas_care import (
     CareBrief,
     CareMe,
     DemoDoctor,
+    ProviderLookup,
     DemoPatient,
     DoctorMessage,
     DoctorPatientDetail,
@@ -187,6 +191,51 @@ def demo_doctors(db: Session = Depends(get_db)) -> list[DemoDoctor]:
     ]
     out.sort(key=lambda d: (-d.open_alerts, -d.patient_count, d.name))
     return out
+
+
+def _norm_person_name(value: str) -> str:
+    text = unicodedata.normalize("NFD", value)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    text = re.sub(r"^(dr|doctor)\.?\s+", "", text, flags=re.I)
+    text = text.split(",", 1)[0]
+    text = re.sub(r"[^a-zA-Z\s.-]", " ", text).lower()
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _email_local(value: str) -> str:
+    return value.strip().lower().split("@", 1)[0].replace(" ", "")
+
+
+@router.get("/providers/lookup", response_model=ProviderLookup)
+def lookup_provider(
+    slug: str | None = None,
+    email: str | None = None,
+    name: str | None = None,
+    db: Session = Depends(get_db),
+) -> ProviderLookup:
+    """Map a portal doctor (slug, email or name) to a Care Connect provider. Public directory fields only."""
+    providers = list(db.scalars(select(Provider)).all())
+    match = None
+    if slug and slug.strip():
+        needle = slug.strip().lower()
+        match = next((p for p in providers if p.slug.lower() == needle), None)
+    if match is None and email and email.strip():
+        local = _email_local(email)
+        full = email.strip().lower()
+        for p in providers:
+            expected = f"{p.first_name}.{p.last_name}".lower().replace(" ", "")
+            user = db.get(User, p.user_id) if p.user_id else None
+            if local == expected or (user and user.email.lower() == full):
+                match = p
+                break
+    if match is None and name and name.strip():
+        needle = _norm_person_name(name)
+        if needle:
+            match = next((p for p in providers if _norm_person_name(f"{p.first_name} {p.last_name}") == needle), None)
+    if match is None:
+        raise AppError("No matching Care Connect doctor.", 404)
+    return ProviderLookup(provider_id=match.id, name=_doctor_name(match), slug=match.slug)
+
 
 
 @router.post("/patient-session", response_model=PatientSessionResponse)

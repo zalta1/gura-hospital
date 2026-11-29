@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { HeartPulse, Loader2, MessageSquareHeart, Stethoscope, Users } from "lucide-react";
+import { CalendarDays, HeartPulse, Loader2, MessageSquareHeart, Stethoscope, Users } from "lucide-react";
 import { DoctorConsole } from "@/components/care/DoctorConsole";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { ensureDoctorSession } from "@/lib/care/api";
@@ -20,6 +20,7 @@ function CareDoctorPage() {
   });
   const nav = [
     { to: `/care/doctor/${providerId}`, label: "Patient follow-ups", icon: MessageSquareHeart },
+    { to: "/doctor", label: "Back to My appointments", icon: CalendarDays },
     { to: "/care/doctor", label: "Switch doctor", icon: Users },
     { to: "/care", label: "Patient phones (demo)", icon: HeartPulse },
   ];
