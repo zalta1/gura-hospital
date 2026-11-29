@@ -595,7 +595,7 @@ function slotBlocked(startsAt: string, doctorId: string, blocks: AvailabilityBlo
   });
 }
 
-function holdingAt(appointments: BusyAppointment[], doctorId: string, startsAt: string, excludeId?: string) {
+export function holdingAt(appointments: BusyAppointment[], doctorId: string, startsAt: string, excludeId?: string) {
   return appointments.find(
     (appointment) =>
       appointment.doctorId === doctorId &&
