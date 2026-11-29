@@ -12,6 +12,9 @@ import {
   Send,
   Siren,
   UserRoundSearch,
+  MessageSquareHeart,
+  Users,
+  BellRing,
   ShieldAlert,
   Sparkles,
   X,
@@ -19,6 +22,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   acknowledgeAlert,
@@ -224,7 +228,7 @@ function ConsoleMessage({ m }: { m: CareMessage }) {
       <div
         className={cn(
           "max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm",
-          fromDoctor ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-card",
+          fromDoctor ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border border-border bg-card",
           flagged && "ring-2 ring-destructive/60",
         )}
       >
@@ -279,7 +283,7 @@ function BriefCard({
 }: {
   providerId: string;
   patientId: string;
-  patientName?: string;
+  patientName?: string | undefined;
   ready: boolean;
 }) {
   // Fetched once per patient selection; refreshed only via the button (not polled).
@@ -295,10 +299,10 @@ function BriefCard({
   const namesakes = b?.namesakes ?? b?.namesake_patients?.length ?? 0;
   const live = b?.mode === "live";
   return (
-    <div className="rounded-lg border border-border p-3 text-sm">
+    <div className="rounded-lg border border-border bg-card p-4 text-sm shadow-card">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 font-semibold">
-          <Bot className="size-4 text-primary" /> Clinician brief
+        <p className="flex items-center gap-1.5 font-display text-base text-primary">
+          <Bot className="size-4 text-gold" /> Clinician brief
         </p>
         <span className="flex items-center gap-1.5">
           {b ? (
@@ -486,12 +490,47 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
   const sortedAlerts = (list: CareAlert[]) => [...list].sort((a, b) => sevRank(b.severity) - sevRank(a.severity));
   const firstError = patients.error ?? alerts.error ?? detail.error;
 
+  const totalOpen = (alerts.data ?? []).length;
+  const totalUnread = rows.reduce((n, r) => n + (r.unread ?? 0), 0);
+  const latestCheck = d?.wellness_checks?.length ? d.wellness_checks[d.wellness_checks.length - 1] : undefined;
+  const followStatus: { label: string; tone: "destructive" | "secondary" | "default" } =
+    patientAlerts.some((a) => a.severity === "high")
+      ? { label: "Needs attention now", tone: "destructive" }
+      : patientAlerts.length > 0
+        ? { label: "Open alert — review", tone: "default" }
+        : latestCheck
+          ? { label: "In follow-up · stable", tone: "secondary" }
+          : { label: "Awaiting wellness check", tone: "secondary" };
+
   return (
-    <div className="grid h-[calc(100vh-49px-56px)] min-h-[560px] grid-cols-[280px_1fr_300px] overflow-hidden border-t border-border bg-background">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl text-primary">Patient follow-ups</h2>
+          <p className="text-sm text-muted-foreground">
+            Text your patients, review their wellness checks and act on red-flag alerts in one place.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-center">
+          {[
+            { label: "My patients", value: rows.length, icon: Users },
+            { label: "Open alerts", value: totalOpen, icon: BellRing },
+            { label: "Unread replies", value: totalUnread, icon: MessageSquareHeart },
+          ].map((k) => (
+            <div key={k.label} className="rounded-lg border border-border bg-card px-4 py-2 shadow-card">
+              <p className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <k.icon className="size-3 text-gold" /> {k.label}
+              </p>
+              <p className="font-display text-xl text-primary">{k.value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    <div className="grid h-[calc(100vh-17rem)] min-h-[560px] grid-cols-[270px_1fr_320px] gap-4">
       {/* left: patients */}
-      <aside className="flex min-h-0 flex-col border-r border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <p className="text-sm font-semibold">My patients</p>
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <p className="font-display text-base text-primary">My patients</p>
           <span className="text-xs text-muted-foreground">{rows.length}</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -506,19 +545,25 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
       </aside>
 
       {/* centre: conversation */}
-      <section className="flex min-h-0 flex-col bg-surface">
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2">
+      <section className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{d?.patient.name ?? selectedRow?.name ?? "Select a patient"}</p>
+            <p className="truncate font-display text-lg text-primary">{d?.patient.name ?? selectedRow?.name ?? "Select a patient"}</p>
             <p className="truncate text-xs text-muted-foreground">
               {d?.patient.mrn ?? selectedRow?.mrn} {d?.assignment?.ward ? `· ${d.assignment.ward}` : ""}
+              {d?.assignment?.visit_reason ? ` · ${d.assignment.visit_reason}` : ""}
             </p>
           </div>
-          {selectedRow?.max_severity && selectedRow.open_alerts > 0 ? (
-            <SeverityBadge severity={selectedRow.max_severity} count={selectedRow.open_alerts} />
+          {selected ? (
+            <div className="flex items-center gap-2">
+              <Badge variant={followStatus.tone}>{followStatus.label}</Badge>
+              {selectedRow?.max_severity && selectedRow.open_alerts > 0 ? (
+                <SeverityBadge severity={selectedRow.max_severity} count={selectedRow.open_alerts} />
+              ) : null}
+            </div>
           ) : null}
         </div>
-        <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-surface px-4 py-4">
           {firstError ? (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
               {errorText(firstError)}
@@ -573,9 +618,9 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
       </section>
 
       {/* right: alerts + patient info */}
-      <aside className="min-h-0 space-y-4 overflow-y-auto border-l border-border bg-card p-3">
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+      <aside className="min-h-0 space-y-4 overflow-y-auto pr-1">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
+          <p className="mb-2 flex items-center gap-1.5 font-display text-base text-primary">
             <ShieldAlert className="size-4 text-destructive" /> Red-flag alerts
           </p>
           {patientAlerts.length === 0 && otherOpen.length === 0 ? (
@@ -593,6 +638,7 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
             Alerts come only from wellness-check answers and are visible to the care team only. Not a diagnosis.
           </p>
         </div>
+        {selected ? <WellnessResults check={latestCheck} count={d?.wellness_checks?.length ?? 0} /> : null}
         {selected ? (
           <BriefCard
             key={selected}
@@ -603,8 +649,8 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
           />
         ) : null}
         {d ? (
-          <div className="rounded-lg border border-border p-3 text-sm">
-            <p className="mb-2 font-semibold">Patient</p>
+          <div className="rounded-lg border border-border bg-card p-4 text-sm shadow-card">
+            <p className="mb-2 font-display text-base text-primary">Patient</p>
             <dl className="space-y-1.5 text-xs">
               <Info label="Name" value={d.patient.name} />
               <Info label="MRN" value={d.patient.mrn} mono />
@@ -620,10 +666,46 @@ export function DoctorConsole({ providerId, ready }: { providerId: string; ready
         ) : null}
       </aside>
     </div>
+    </div>
   );
 }
 
-function Info({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
+function WellnessResults({ check, count }: { check?: undefined | { answers: Record<string, unknown>; red_flags?: { code: string; label: string; severity: string }[]; created_at: string }; count: number }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-4 text-sm shadow-card">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="flex items-center gap-1.5 font-display text-base text-primary">
+          <ClipboardCheck className="size-4 text-gold" /> Wellness check results
+        </p>
+        <span className="text-[10px] text-muted-foreground">{count} total</span>
+      </div>
+      {!check ? (
+        <p className="text-xs text-muted-foreground">No wellness check completed yet.</p>
+      ) : (
+        <>
+          <p className="mb-1.5 text-[10px] text-muted-foreground">Latest · {timeLabel(check.created_at)}</p>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+            {Object.entries(check.answers).map(([k, v]) => (
+              <div key={k} className={k === "notes" ? "col-span-2" : ""}>
+                <dt className="capitalize text-muted-foreground">{k.replaceAll("_", " ")}</dt>
+                <dd className="break-words font-medium">{String(v)}</dd>
+              </div>
+            ))}
+          </dl>
+          {(check.red_flags ?? []).length > 0 ? (
+            <ul className="mt-2 space-y-0.5 text-xs text-destructive">
+              {(check.red_flags ?? []).map((f) => (
+                <li key={f.code}>⚑ {f.label}</li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Info({ label, value, mono }: { label: string; value?: string | null | undefined; mono?: boolean }) {
   return (
     <div>
       <dt className="text-muted-foreground">{label}</dt>
