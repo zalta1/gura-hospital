@@ -18,9 +18,11 @@ type Props = {
   title: string;
   navItems: PortalNavItem[];
   children: ReactNode;
+  /** Optional override for sessions that don't use the Supabase portal login (Care Connect demo). */
+  identity?: { name: string; role: string; exitLabel: string; exitTo: string; subtitle?: string };
 };
 
-export function PortalShell({ title, navItems, children }: Props) {
+export function PortalShell({ title, navItems, children, identity }: Props) {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -46,7 +48,7 @@ export function PortalShell({ title, navItems, children }: Props) {
         <nav className="flex-1 space-y-1 px-3 py-4">
           {navItems.map((item, index) => {
             const active =
-              pathname === item.to || (item.to !== "/admin" && item.to !== "/doctor" && pathname.startsWith(item.to));
+              pathname === item.to || (item.to !== "/admin" && item.to !== "/doctor" && item.to !== "/care" && !item.to.startsWith("/care/doctor") && pathname.startsWith(item.to));
             const Icon = item.icon;
             const groupStart = item.group && item.group !== navItems[index - 1]?.group;
             return (
@@ -74,18 +76,24 @@ export function PortalShell({ title, navItems, children }: Props) {
 
         <div className="border-t border-primary-foreground/10 px-4 py-4">
           <p className="truncate text-sm font-medium" suppressHydrationWarning>
-            {profile?.full_name ?? "Portal"}
+            {identity?.name ?? profile?.full_name ?? "Portal"}
           </p>
-          <p className="text-xs capitalize text-primary-foreground/60">{profile?.role}</p>
-          <Button
-            type="button"
-            variant="outlineLight"
-            size="pill"
-            className="mt-3 w-full"
-            onClick={() => void handleSignOut()}
-          >
-            <LogOut className="size-3.5" /> Sign out
-          </Button>
+          <p className="text-xs capitalize text-primary-foreground/60">{identity?.role ?? profile?.role}</p>
+          {identity ? (
+            <Button type="button" variant="outlineLight" size="pill" className="mt-3 w-full" onClick={() => void navigate({ to: identity.exitTo as never })}>
+              <LogOut className="size-3.5" /> {identity.exitLabel}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outlineLight"
+              size="pill"
+              className="mt-3 w-full"
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut className="size-3.5" /> Sign out
+            </Button>
+          )}
           <Link to="/" className="mt-2 block text-center text-xs text-primary-foreground/50 hover:text-gold">
             Back to public site
           </Link>

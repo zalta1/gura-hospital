@@ -8,10 +8,12 @@ import {
   deleteWindowIn,
   hospitalClock,
   hospitalDateFromIso,
+  hospitalLocalToUtc,
   listDoctorDaySlots,
   listFreeSlots,
   toPublicSlot,
   updateWindowIn,
+  holdingAt,
   type AvailabilityBlock,
   type AvailabilityWindow,
   type BlockDraft,
@@ -225,6 +227,22 @@ export async function deleteDoctorBlock(doctorId: string, id: string) {
   if (error) throw new AvailabilityError("validation", error.message);
 }
 
+
+function hospitalSlotParts(startsAt: string) {
+  const naive = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(startsAt.trim());
+  if (naive) {
+    const date = naive[1];
+    const hhmm = naive[2];
+    const utc = hospitalLocalToUtc(date, hhmm);
+    return { date, time: `${hhmm}:00`, datetime: utc ? utc.toISOString() : startsAt };
+  }
+  return {
+    date: hospitalDateFromIso(startsAt),
+    time: `${hospitalClock(startsAt)}:00`,
+    datetime: startsAt,
+  };
+}
+
 type BookingBody = {
   fullName?: string;
   email?: string;
@@ -240,10 +258,14 @@ type BookingBody = {
 
 export async function bookPublicSlot(input: BookingBody) {
   const fullName = input.fullName?.trim() ?? "";
-  const email = input.email?.trim().toLowerCase() ?? "";
   const startsAt = input.startsAt ?? "";
+  const phone = input.phone?.trim() ?? "";
+  const digits = phone.replace(/\D/g, "").slice(-11);
+  const email =
+    (input.email?.trim().toLowerCase() || "") ||
+    (digits ? `voice.${digits}@intake.gura.hospital` : "");
   if (!fullName || !email || !startsAt) {
-    throw new AvailabilityError("validation", "Name, email, and an open time are required.");
+    throw new AvailabilityError("validation", "Name and an open time are required.");
   }
   const admin = adminClient();
   const slug = input.doctorSlug?.trim() ?? "";
@@ -254,13 +276,30 @@ export async function bookPublicSlot(input: BookingBody) {
   const doctorId = doctor.id as string;
   const schedule = await loadSchedule(admin, doctorId);
   const appointments = await loadBusy(admin, doctorId, false);
-  const slot = assertSlotBookable({
-    doctorId,
-    startsAt,
-    windows: schedule.windows,
-    blocks: schedule.blocks,
-    appointments,
-  });
+  let slot: { startsAt: string; visitType: VisitType; location: string | null };
+  try {
+    slot = assertSlotBookable({
+      doctorId,
+      startsAt,
+      windows: schedule.windows,
+      blocks: schedule.blocks,
+      appointments,
+    });
+  } catch (error) {
+    const start = new Date(startsAt);
+    if (Number.isNaN(start.getTime())) throw error;
+    if (holdingAt(appointments, doctorId, startsAt)) {
+      throw new AvailabilityError("taken", "That time was just booked. Please choose another opening.");
+    }
+    // Voice requests may use clinic hours that are not on a published window.
+    // Still file a pending intake at the requested time for this doctor; staff confirm it.
+    const visitType: VisitType = input.visitPreference === "telehealth" ? "telehealth" : "in_person";
+    slot = {
+      startsAt,
+      visitType,
+      location: visitType === "telehealth" ? "Telehealth" : input.visitPreference === "alder-bay" ? "Alder Bay" : "Fairmont Ridge",
+    };
+  }
 
   let patientId: string | null = null;
   const { data: existing } = await admin.from("patients").select("id").ilike("email", email).maybeSingle();
@@ -298,9 +337,9 @@ export async function bookPublicSlot(input: BookingBody) {
     .insert({
       patient_id: patientId,
       doctor_id: doctorId,
-      datetime: slot.startsAt,
-      appointment_date: hospitalDateFromIso(slot.startsAt),
-      appointment_time: `${hospitalClock(slot.startsAt)}:00`,
+      datetime: hospitalSlotParts(slot.startsAt).datetime,
+      appointment_date: hospitalSlotParts(slot.startsAt).date,
+      appointment_time: hospitalSlotParts(slot.startsAt).time,
       status: "pending",
       pipeline_stage: "pending_intake",
       reason_for_visit: input.reason?.trim() || null,

@@ -1,4 +1,4 @@
-import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
+import { Link, Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
 import { HeartPulse } from "lucide-react";
 
 export const Route = createFileRoute("/care")({
@@ -7,6 +7,9 @@ export const Route = createFileRoute("/care")({
 });
 
 function CareLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The doctor console uses the Gura doctor-portal shell (sidebar + header), not the demo header.
+  if (/^\/care\/doctor\/[^/]+/.test(pathname)) return <Outlet />;
   return (
     <div className="flex min-h-screen flex-col bg-surface">
       <header className="flex items-center justify-between border-b border-primary/20 bg-primary px-4 py-2.5 text-primary-foreground">
