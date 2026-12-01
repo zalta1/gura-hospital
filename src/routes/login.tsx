@@ -25,7 +25,7 @@ function LoginPage() {
         ? "/admin"
         : profile.role === "doctor"
           ? "/doctor"
-          : "/";
+          : "/patient/sign-in";
     void navigate({ to: dest });
   }, [loading, profile, navigate]);
 
@@ -40,7 +40,8 @@ function LoginPage() {
       } else if (p.role === "doctor") {
         await navigate({ to: "/doctor" });
       } else {
-        await navigate({ to: "/" });
+        // Patient-role accounts use the separate patient portal, not the public home page.
+        await navigate({ to: "/patient/sign-in" });
       }
     } catch (err) {
       setError(

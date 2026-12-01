@@ -10,7 +10,8 @@ import { Logo } from "./Logo";
 type MenuItem = { label: string; to: string };
 
 const patientLinks: MenuItem[] = [
-  { label: "Patient Portal (demo)", to: "/for-patients" },
+  { label: "Patient Portal (demo)", to: "/patient/sign-in" },
+  { label: "Care Connect (demo)", to: "/care" },
   { label: "Billing & Insurance", to: "/for-patients" },
   { label: "Medical Records", to: "/for-patients" },
   { label: "Visitor Information", to: "/for-patients" },
@@ -56,7 +57,13 @@ export function Header() {
               Home
             </Link>
             <Link to="/login" className="tracking-wide hover:text-gold">
-              Portal
+              Staff &amp; doctor sign-in
+            </Link>
+            <Link to="/patient/sign-in" className="tracking-wide hover:text-gold">
+              Patient portal
+            </Link>
+            <Link to="/care" className="tracking-wide hover:text-gold">
+              Care Connect
             </Link>
             <Link to="/staff/reviews" className="tracking-wide hover:text-gold">
               Staff reviews
@@ -197,7 +204,9 @@ export function Header() {
                   <MobileGroup
                     title="More"
                     items={[
-                      { label: "Portal", to: "/login" },
+                      { label: "Staff & doctor sign-in", to: "/login" },
+                      { label: "Patient portal", to: "/patient/sign-in" },
+                      { label: "Care Connect (demo)", to: "/care" },
                       { label: "Staff reviews", to: "/staff/reviews" },
                       { label: "Resources", to: "/resources" },
                       { label: "For Physicians", to: "/for-physicians" },

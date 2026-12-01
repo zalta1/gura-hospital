@@ -54,8 +54,23 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link to="/login" className="hover:text-gold">
+                Staff &amp; doctor portal
+              </Link>
+            </li>
+            <li>
+              <Link to="/patient/sign-in" className="hover:text-gold">
+                Patient portal
+              </Link>
+            </li>
+            <li>
+              <Link to="/care" className="hover:text-gold">
+                Care Connect
+              </Link>
+            </li>
+            <li>
               <Link to="/staff/reviews" className="hover:text-gold">
-                Staff portal
+                Staff review queue
               </Link>
             </li>
           </ul>

@@ -64,6 +64,16 @@ function ForPatients() {
             >
               <h2 className="text-xl text-card-foreground">{s.title}</h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+              {s.id === "portal" ? (
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Button asChild size="pill" variant="gold">
+                    <Link to="/patient/sign-in">Open the patient portal</Link>
+                  </Button>
+                  <Button asChild size="pill" variant="outlineNavy">
+                    <Link to="/care">Care Connect demo</Link>
+                  </Button>
+                </div>
+              ) : null}
             </article>
           ))}
         </div>

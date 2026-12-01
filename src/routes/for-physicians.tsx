@@ -78,6 +78,9 @@ function ForPhysicians() {
               <Button asChild size="pill" variant="outlineNavy">
                 <Link to="/specialties">Browse specialties</Link>
               </Button>
+              <Button asChild size="pill" variant="outlineNavy">
+                <Link to="/login">Doctor portal sign-in</Link>
+              </Button>
             </div>
           </div>
           <div
