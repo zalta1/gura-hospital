@@ -103,7 +103,7 @@ function AdminAppointments() {
     [doctors],
   );
   const campuses = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.campus).concat(["Fairmont Ridge", "Alder Bay"]))).sort(),
+    () => Array.from(new Set(rows.map((r) => r.campus).concat(["Nairobi County"]))).sort(),
     [rows],
   );
 

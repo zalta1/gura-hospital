@@ -24,7 +24,7 @@ async function kokoroTtsPost({ request }: { request: Request }) {
       return Response.json({ error: "Text is required for TTS synthesis." }, { status: 400 });
     }
 
-    const kokoroEndpoint = process.env.KOKORO_API_URL || "http://127.0.0.1:8880/v1/audio/speech";
+    const kokoroEndpoint = process.env["KOKORO_API_URL"] || "http://127.0.0.1:8880/v1/audio/speech";
 
     try {
       const externalRes = await fetch(kokoroEndpoint, {

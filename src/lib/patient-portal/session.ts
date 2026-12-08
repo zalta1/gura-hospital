@@ -1,7 +1,7 @@
-import { MORGAN_PATIENT_ID, type DemoState } from "@/lib/patient-portal/types";
+import { DEMO_PATIENT_ID, type DemoState } from "@/lib/patient-portal/types";
 
-const SESSION_KEY = "gura_patient_portal_session";
-const STATE_KEY = "gura_patient_portal_state";
+const SESSION_KEY = "gura_africa_patient_portal_session_v1";
+const STATE_KEY = "gura_africa_patient_portal_state_v1";
 
 export type PatientSession = {
   patientId: string;
@@ -32,10 +32,10 @@ export function clearPatientSession() {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
-export function signInAsMorgan(): PatientSession {
+export function signInAsKenyanDemoPatient(): PatientSession {
   const session: PatientSession = {
-    patientId: MORGAN_PATIENT_ID,
-    fullName: "Morgan Ellis",
+    patientId: DEMO_PATIENT_ID,
+    fullName: "Amina Wanjiru",
     signedInAt: new Date().toISOString(),
   };
   writePatientSession(session);
@@ -59,7 +59,7 @@ export function defaultDemoState(): DemoState {
       {
         id: "support-welcome",
         from: "support",
-        body: "Hello, this is Gura patient support. This chat is a demo and is not monitored. Call (555) 210-0000, or 911 in an emergency.",
+        body: "This is a synthetic demo portal. For urgent help, contact local emergency services.",
         at: "2026-10-03T08:00:00",
       },
     ],
@@ -72,10 +72,10 @@ function asStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 }
 
-export function readDemoState(): DemoState {
+export function readDemoState(patientId = DEMO_PATIENT_ID): DemoState {
   const base = defaultDemoState();
   if (typeof window === "undefined") return base;
-  const raw = window.localStorage.getItem(STATE_KEY);
+  const raw = window.localStorage.getItem(`${STATE_KEY}:${patientId}`);
   if (!raw) return base;
   try {
     const parsed = JSON.parse(raw) as Partial<DemoState>;
@@ -105,12 +105,12 @@ export function readDemoState(): DemoState {
   }
 }
 
-export function writeDemoState(state: DemoState) {
+export function writeDemoState(state: DemoState, patientId = DEMO_PATIENT_ID) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  window.localStorage.setItem(`${STATE_KEY}:${patientId}`, JSON.stringify(state));
 }
 
-export function clearDemoState() {
+export function clearDemoState(patientId = DEMO_PATIENT_ID) {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(STATE_KEY);
+  window.localStorage.removeItem(`${STATE_KEY}:${patientId}`);
 }

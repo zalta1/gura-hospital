@@ -178,7 +178,7 @@ function BookAppointment() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Preferred specialty</Label>
-                  <Select value={specialty || undefined} onValueChange={setSpecialty}>
+                  <Select value={specialty || ""} onValueChange={setSpecialty}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select a specialty" />
                     </SelectTrigger>
@@ -193,7 +193,7 @@ function BookAppointment() {
                 </div>
                 <div className="space-y-2">
                   <Label>Insurance</Label>
-                  <Select value={insurance || undefined} onValueChange={setInsurance}>
+                  <Select value={insurance || ""} onValueChange={setInsurance}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select your plan" />
                     </SelectTrigger>
@@ -219,8 +219,8 @@ function BookAppointment() {
                   className="flex flex-wrap gap-6"
                 >
                   {[
-                    { v: "in-person", l: "In person — Fairmont Ridge" },
-                    { v: "alder-bay", l: "In person — Alder Bay" },
+                    { v: "in-person", l: "In person — Nairobi County" },
+                    { v: "alder-bay", l: "In person — Nairobi County" },
                     { v: "telehealth", l: "Telehealth" },
                   ].map((o) => (
                     <div key={o.v} className="flex items-center gap-2">
@@ -252,7 +252,7 @@ function BookAppointment() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="name">Full name</Label>
-                  <Input id="name" name="name" required placeholder="Jordan Avery" />
+                  <Input id="name" name="name" required placeholder="Amina Wanjiru" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="dob">Date of birth</Label>
@@ -264,7 +264,7 @@ function BookAppointment() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" name="phone" type="tel" required placeholder="(555) 000-0000" />
+                  <Input id="phone" name="phone" type="tel" required placeholder="+254 7XX XXX XXX" />
                 </div>
               </div>
 
@@ -333,8 +333,8 @@ function BookAppointment() {
           <div className="border border-border bg-card p-6">
             <p className="eyebrow mb-3">Emergency</p>
             <p className="text-sm text-muted-foreground">
-              The emergency department is open 24 hours at 1400 Harborline Avenue. For a medical
-              emergency, call 911.
+              For a medical
+              If you have a medical emergency, contact local emergency services or go to the nearest health facility.
             </p>
           </div>
         </aside>

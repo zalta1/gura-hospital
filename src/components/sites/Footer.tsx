@@ -10,8 +10,7 @@ export function Footer() {
         <div className="space-y-4">
           <Logo light />
           <p className="text-sm leading-relaxed text-primary-foreground/70">
-            1400 Harborline Avenue, Fairmont Ridge. Level I trauma, 24-hour emergency services, and
-            coordinated specialty care across two campuses.
+            Gura Hospital, {hospitalInfo.address}. Care navigation and outpatient services for the Kenyan community.
           </p>
         </div>
         <div>
@@ -64,8 +63,8 @@ export function Footer() {
           <p className="eyebrow mb-4">Contact</p>
           <ul className="space-y-2 text-sm text-primary-foreground/75">
             <li>{hospitalInfo.address}</li>
-            <li>Main: {hospitalInfo.phone}</li>
-            <li>Emergency: 24 hours</li>
+            {hospitalInfo.phone ? <li>Main: {hospitalInfo.phone}</li> : null}
+            <li>{hospitalInfo.hours}</li>
             <li>
               <Link to="/contact" className="hover:text-gold">
                 Directories & maps
@@ -82,7 +81,7 @@ export function Footer() {
         <p className="mx-auto max-w-7xl px-4 pb-5 text-[11px] leading-relaxed text-primary-foreground/40">
           Demonstration environment with synthetic patients and providers. Not a live medical service.
           Licensed clinicians remain responsible for all clinical decisions. Production use requires
-          HIPAA review, BAAs, and clinical validation.
+          Kenyan privacy, security, and clinical review before production use.
         </p>
       </div>
     </footer>

@@ -208,7 +208,7 @@ function SidebarBody({
 }) {
   const portal = usePatientPortal();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const name = portal.snapshot?.patient.fullName ?? "Morgan Ellis";
+  const name = portal.snapshot?.patient.fullName ?? "Amina Wanjiru";
 
   return (
     <div className="flex h-full flex-col">

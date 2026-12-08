@@ -83,6 +83,7 @@ export type Database = {
       patients: {
         Row: {
           id: string;
+          profile_id: string | null;
           full_name: string;
           dob: string | null;
           email: string | null;
@@ -94,6 +95,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
+          profile_id?: string | null;
           full_name: string;
           dob?: string | null;
           email?: string | null;
@@ -105,6 +107,7 @@ export type Database = {
         };
         Update: {
           id?: string;
+          profile_id?: string | null;
           full_name?: string;
           dob?: string | null;
           email?: string | null;

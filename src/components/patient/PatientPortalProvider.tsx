@@ -10,9 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/portal/auth";
 import { formatHospitalDateTime } from "@/lib/portal/availability";
 import { LOCAL_BOOKING_EVENT, cancelSharedAppointment, rescheduleSharedAppointment } from "@/lib/portal/local-store";
-import { DOCTOR_REPLIES, SUPPORT_REPLIES } from "@/lib/patient-portal/demoPatientMorgan";
+import { DOCTOR_REPLIES, SUPPORT_REPLIES } from "@/lib/patient-portal/demoPatientKenya";
 import {
   buildSnapshot,
   loadSharedAppointments,
@@ -21,14 +22,12 @@ import {
 import { translate } from "@/lib/patient-portal/i18n";
 import {
   clearDemoState,
-  clearPatientSession,
   defaultDemoState,
   readDemoState,
-  readPatientSession,
   writeDemoState,
 } from "@/lib/patient-portal/session";
 import {
-  MORGAN_PATIENT_ID,
+  DEMO_PATIENT_ID,
   type ApptStatus,
   type DemoState,
   type FollowUpAnswers,
@@ -71,6 +70,7 @@ const PortalContext = createContext<PortalContextValue | null>(null);
 
 export function PatientPortalProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const { patientId: linkedPatientId, signOut: authSignOut } = useAuth();
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -84,17 +84,16 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    const session = readPatientSession();
-    if (!session || session.patientId !== MORGAN_PATIENT_ID) {
+    if (!linkedPatientId) {
       setStatus("error");
-      setError("This demo session is not linked to a chart.");
+      setError("This account is not linked to a patient chart yet. Ask hospital staff for help.");
       return;
     }
-    setPatientId(session.patientId);
-    setState(readDemoState());
+    setPatientId(linkedPatientId);
+    setState(readDemoState(linkedPatientId));
     hydrated.current = true;
     const started = Date.now();
-    void loadSharedAppointments(session.patientId).then((rows) => {
+    void loadSharedAppointments(linkedPatientId).then((rows) => {
       if (cancelled) return;
       setShared(rows);
       const wait = Math.max(0, 400 - (Date.now() - started));
@@ -105,12 +104,12 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, linkedPatientId]);
 
   useEffect(() => {
     if (!hydrated.current || status === "loading") return;
-    writeDemoState(state);
-  }, [state, status]);
+    if (patientId) writeDemoState(state, patientId);
+  }, [patientId, state, status]);
 
   useEffect(() => {
     return () => {
@@ -148,7 +147,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
       const now = new Date().toISOString();
       const message = {
         id: `local-msg-${crypto.randomUUID()}`,
-        patientId: MORGAN_PATIENT_ID,
+        patientId: patientId ?? DEMO_PATIENT_ID,
         doctorId,
         from: "patient" as const,
         body: text || "Attachment",
@@ -163,7 +162,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
         const replyIndex = Math.floor(Math.random() * DOCTOR_REPLIES.length);
         const reply = {
           id: `local-reply-${crypto.randomUUID()}`,
-          patientId: MORGAN_PATIENT_ID,
+          patientId: patientId ?? DEMO_PATIENT_ID,
           doctorId,
           from: "doctor" as const,
           body: DOCTOR_REPLIES[replyIndex] ?? DOCTOR_REPLIES[0] ?? "Thank you, Morgan. I have your note.",
@@ -172,7 +171,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
         };
         const notice = {
           id: `local-nt-${crypto.randomUUID()}`,
-          patientId: MORGAN_PATIENT_ID,
+          patientId: patientId ?? DEMO_PATIENT_ID,
           type: "message" as const,
           title: "New message from your doctor",
           body: "A reply is waiting in Messages.",
@@ -187,7 +186,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
         setTypingDoctorId(null);
       }, 1400);
     },
-    [update],
+    [patientId, update],
   );
 
   const value = useMemo<PortalContextValue>(() => {
@@ -307,7 +306,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
           const reply =
             SUPPORT_REPLIES[Math.floor(Math.random() * SUPPORT_REPLIES.length)] ??
             SUPPORT_REPLIES[0] ??
-            "Thanks for writing. Call (555) 210-0000 if you need the hospital.";
+            "Thanks for writing. This demonstration is not monitored as a live hospital support channel.";
           update((current) => ({
             ...current,
             supportMessages: [
@@ -318,7 +317,7 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
         }, 900);
       },
       resetDemo: () => {
-        clearDemoState();
+      if (patientId) clearDemoState(patientId);
         const next = defaultDemoState();
         next.largeText = state.largeText;
         next.language = state.language;
@@ -327,12 +326,11 @@ export function PatientPortalProvider({ children }: { children: ReactNode }) {
         toast("Demo data restored");
       },
       signOut: () => {
-        clearPatientSession();
-        void navigate({ to: "/patient/sign-in" });
+        void authSignOut().then(() => navigate({ to: "/login" }));
       },
       unreadNotificationCount: snapshot ? unreadNotifications(snapshot, state) : 0,
     };
-  }, [error, navigate, sendMessage, snapshot, state, status, typingDoctorId, update]);
+  }, [authSignOut, error, navigate, patientId, sendMessage, snapshot, state, status, typingDoctorId, update]);
 
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }

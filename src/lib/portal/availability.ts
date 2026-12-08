@@ -4,7 +4,7 @@
  * The hospital timezone is the single display and generation setting.
  */
 
-export const HOSPITAL_TIME_ZONE = "America/New_York";
+export const HOSPITAL_TIME_ZONE = "Africa/Nairobi";
 export const SLOT_MINUTES = 30;
 export const DEFAULT_LEAD_MS = 2 * 60 * 60 * 1000;
 export const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -595,7 +595,7 @@ function slotBlocked(startsAt: string, doctorId: string, blocks: AvailabilityBlo
   });
 }
 
-function holdingAt(appointments: BusyAppointment[], doctorId: string, startsAt: string, excludeId?: string) {
+export function holdingAt(appointments: BusyAppointment[], doctorId: string, startsAt: string, excludeId?: string) {
   return appointments.find(
     (appointment) =>
       appointment.doctorId === doctorId &&

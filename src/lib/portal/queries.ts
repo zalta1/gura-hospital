@@ -232,9 +232,9 @@ function displayName(person: { first_name?: string | null; last_name?: string | 
 }
 
 function campusFromSlug(slug: string | null | undefined, visitType: Appointment["visit_type"]) {
-  if (slug === "alder-bay") return "Alder Bay";
+  if (slug === "alder-bay") return "Nairobi County";
   if (slug === "telehealth" || visitType === "telehealth") return "Telehealth";
-  return "Fairmont Ridge";
+  return "Nairobi County";
 }
 
 function applyAppointmentFilters(
@@ -397,8 +397,18 @@ async function fetchPortalAppointments(filters?: AppointmentFilters) {
 }
 
 async function fetchCloudAppointments(filters?: AppointmentFilters) {
-  const db = supabase as unknown as { from: (table: string) => Record<string, (...args: never[]) => unknown> };
-  let q: any = db.from("appointments").select(CLOUD_APPOINTMENT_SELECT).order("appointment_time", {
+  type CloudQuery = {
+    order(column: string, options: { ascending: boolean }): CloudQuery;
+    eq(column: string, value: string): CloudQuery;
+    gte(column: string, value: string): CloudQuery;
+    lte(column: string, value: string): CloudQuery;
+  };
+  type CloudResult = {
+    data: Record<string, unknown>[] | null;
+    error: { message: string; code?: string } | null;
+  };
+  const db = supabase as unknown as { from(table: string): { select(columns: string): CloudQuery } };
+  let q = db.from("appointments").select(CLOUD_APPOINTMENT_SELECT).order("appointment_time", {
     ascending: false,
   });
   // Local demo doctor IDs are slug-derived and will not match providers.id.
@@ -411,10 +421,7 @@ async function fetchCloudAppointments(filters?: AppointmentFilters) {
     end.setHours(23, 59, 59, 999);
     q = q.gte("appointment_time", start.toISOString()).lte("appointment_time", end.toISOString());
   }
-  const { data, error } = (await q) as {
-    data: Record<string, unknown>[] | null;
-    error: { message: string; code?: string } | null;
-  };
+  const { data, error } = await Promise.resolve(q as unknown as Promise<CloudResult>);
   if (error) return { ok: false as const, error };
   return { ok: true as const, rows: (data ?? []).map(mapCloudAppointment) };
 }
@@ -450,9 +457,9 @@ async function fetchRemoteAppointments(filters?: AppointmentFilters) {
     throwIf(portal.error ?? cloud.error);
   }
   return applyAppointmentFilters(mergeAppointmentRows(rows), {
-    doctorId: filters?.doctorId,
-    specialty: filters?.specialty,
-    campus: filters?.campus,
+    ...(filters?.doctorId ? { doctorId: filters.doctorId } : {}),
+    ...(filters?.specialty ? { specialty: filters.specialty } : {}),
+    ...(filters?.campus ? { campus: filters.campus } : {}),
   });
 }
 

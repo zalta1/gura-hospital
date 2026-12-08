@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PageHero } from "@/components/site/PageHero";
 import { apiFetch, clearAuth, storeAuth, type AuthSession } from "@/lib/api";
+import { useAuth } from "@/lib/portal/auth";
+import { requirePortalRoles } from "@/lib/portal/portal-guard";
 
 export const Route = createFileRoute("/staff/reviews")({
+  beforeLoad: () => requirePortalRoles(["staff"]),
   head: () => ({
     meta: [{ title: "Staff review queue | Gura Hospital" }],
   }),
@@ -40,37 +41,10 @@ function getUrgencyBadge(item: ReviewItem) {
 }
 
 function StaffReviews() {
+  const { session, loading: authLoading, signOut } = useAuth();
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [email, setEmail] = useState("priya.nair@gura.example");
-  const [password, setPassword] = useState("gura-staff-demo");
   const [authed, setAuthed] = useState(false);
-
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const session = await apiFetch<AuthSession>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      storeAuth(session);
-      setAuthed(true);
-      await load();
-    } catch {
-      try {
-        const session = await apiFetch<AuthSession>("/auth/demo-login", {
-          method: "POST",
-          body: JSON.stringify({ persona: "staff" }),
-        });
-        storeAuth(session);
-        setAuthed(true);
-        await load();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Sign-in failed. Is the API running?");
-      }
-    }
-  }
 
   async function load() {
     const data = await apiFetch<{ items: ReviewItem[] }>("/reviews/pending");
@@ -78,13 +52,33 @@ function StaffReviews() {
   }
 
   useEffect(() => {
-    void apiFetch<{ items: ReviewItem[] }>("/reviews/pending")
-      .then((data) => {
-        setAuthed(true);
-        setItems(data.items);
-      })
-      .catch(() => undefined);
-  }, []);
+    if (authLoading) return;
+    if (!session) {
+      clearAuth();
+      setAuthed(false);
+      setItems([]);
+      return;
+    }
+    clearAuth();
+    setAuthed(false);
+    setItems([]);
+    let cancelled = false;
+    setError(null);
+    void apiFetch<AuthSession>("/auth/supabase-exchange", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    }).then((apiSession) => {
+      if (cancelled) return;
+      storeAuth(apiSession);
+      return load().then(() => { if (!cancelled) setAuthed(true); });
+    }).catch((err: unknown) => {
+      if (!cancelled) {
+        clearAuth();
+        setError(err instanceof Error ? err.message : "Could not connect to the review service.");
+      }
+    });
+    return () => { cancelled = true; clearAuth(); };
+  }, [authLoading, session]);
 
   async function decide(id: string, decision: "approve" | "reject") {
     await apiFetch(`/reviews/${id}/${decision}`, { method: "POST", body: "{}" });
@@ -100,29 +94,11 @@ function StaffReviews() {
       />
       <section className="mx-auto max-w-3xl px-4 py-16">
         {!authed ? (
-          <form onSubmit={login} className="space-y-4 border border-border bg-card p-8 shadow-card">
-            <h2 className="text-xl">Sign in</h2>
-            <p className="text-sm text-muted-foreground">
-              Seeded staff account: priya.nair@gura.example / gura-staff-demo
-            </p>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" size="pillLg">
-              Sign in
-            </Button>
-          </form>
+          <div className="space-y-3 border border-border bg-card p-8 shadow-card">
+            <h2 className="text-xl">Connecting staff session</h2>
+            {error ? <p className="text-sm text-destructive">{error}</p> : <p className="text-sm text-muted-foreground">{authLoading ? "Checking your portal session…" : "Verifying your staff access with the review service…"}</p>}
+            <Button variant="outlineNavy" size="pill" onClick={() => void signOut()}>Sign out</Button>
+          </div>
         ) : (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -138,6 +114,7 @@ function StaffReviews() {
                     clearAuth();
                     setAuthed(false);
                     setItems([]);
+                    void signOut();
                   }}
                 >
                   Sign out

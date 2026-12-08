@@ -4,7 +4,7 @@ import { usePatientPortal, useSnapshot } from "@/components/patient/PatientPorta
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import { RED_FLAG_SYMPTOMS, SYMPTOM_OPTIONS } from "@/lib/patient-portal/demoPatientMorgan";
+import { RED_FLAG_SYMPTOMS, SYMPTOM_OPTIONS } from "@/lib/patient-portal/demoPatientKenya";
 import { formatDate } from "@/lib/portal/format";
 
 export function FollowUpPage() {
@@ -91,7 +91,7 @@ function FollowUpBody() {
           </fieldset>
           {redFlag ? (
             <div className="border border-destructive/40 bg-destructive/10 px-3 py-3 text-sm text-destructive" role="alert">
-              Chest pain or fainting needs urgent care. Call 911 or the care team at (555) 210-0000. This check-in will not continue.
+              Chest pain or fainting may need urgent attention. Seek help from local emergency services or a nearby health facility. This demo check-in will not continue.
             </div>
           ) : (
             <>

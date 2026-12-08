@@ -212,8 +212,9 @@ export async function installVoiceCaptureBridge(): Promise<VoiceCapture> {
     window.AudioContext = Wrapped;
   }
 
-  const origRamp = GainNode.prototype.exponentialRampToValueAtTime;
-  GainNode.prototype.exponentialRampToValueAtTime = function (value, endTime) {
+  const audioParamPrototype = AudioParam.prototype;
+  const origRamp = audioParamPrototype.exponentialRampToValueAtTime;
+  audioParamPrototype.exponentialRampToValueAtTime = function (value, endTime) {
     // ElevenLabs barge-in fades TTS to ~0 over 2s. Self-echo must not duck the agent.
     if (value <= 0.001) return this;
     return origRamp.call(this, value, endTime);
@@ -238,7 +239,7 @@ export async function installVoiceCaptureBridge(): Promise<VoiceCapture> {
       media.getUserMedia = originalGum;
       window.AudioWorkletNode = NativeWorklet;
       if (NativeAudioContext) window.AudioContext = NativeAudioContext;
-      GainNode.prototype.exponentialRampToValueAtTime = origRamp;
+      audioParamPrototype.exponentialRampToValueAtTime = origRamp;
       try {
         monitorSource.disconnect();
       } catch {

@@ -1,7 +1,18 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
 
-const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"] ?? "";
+function resolveSupabaseUrl(): string {
+  const envUrl = import.meta.env["VITE_SUPABASE_URL"] ?? "";
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return `${window.location.origin}/supabase`;
+    }
+  }
+  return envUrl;
+}
+
+const supabaseUrl = resolveSupabaseUrl();
 const supabaseKey =
   import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
   import.meta.env["VITE_SUPABASE_ANON_KEY"] ??
@@ -33,7 +44,7 @@ export const supabase = createClient<Database>(
   supabaseUrl || "http://127.0.0.1:54321",
   supabaseKey || "public-anon-key",
   {
-    global: supabaseKey ? { fetch: createSupabaseFetch(supabaseKey) } : undefined,
+    ...(supabaseKey ? { global: { fetch: createSupabaseFetch(supabaseKey) } } : {}),
     auth: isBrowser
       ? {
           persistSession: true,

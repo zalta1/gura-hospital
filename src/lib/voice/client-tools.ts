@@ -51,6 +51,26 @@ function physicianByUuid(id: string) {
   return physicians.find((p) => doctorIdForSlug(p.id) === id) ?? null;
 }
 
+
+const CARE_SHORT_TOKENS = new Set(["gi", "ob", "or", "er", "bp", "af", "ibd"]);
+
+const CARE_ALIAS_PATTERNS: [RegExp, string][] = [
+  [/\b(heart|chest|palpitation|a-?fib|arrhythmia|blood pressure|hypertension|cardio|cholesterol|valve|syncope)\b/i, "cardiology heart vascular electrophysiology"],
+  [/\b(stomach|reflux|gerd|digest|colon|bowel|liver|hepat|gi|crohn|ulcerative|celiac|gallbladder|pancreas|endoscop|abdomen)\b/i, "gastroenterology hepatology digestive"],
+  [/\b(knee|hip|shoulder|joint|bone|fracture|sprain|sports|back|spine|arthritis|ortho|acl|injury)\b/i, "orthopedic sports spine surgery"],
+  [/\b(headache|migraine|seizure|stroke|numb|memory|tremor|neuro|dizzy|brain)\b/i, "neurology neurosurgery"],
+  [/\b(pregnan|prenatal|period|menstrual|pap|menopause|midwife|obgyn|gynec|obstetric|birth|women)\b/i, "obstetrics gynecology midwifery women's health"],
+  [/\b(checkup|check-up|physical|wellness|primary|family doctor|cold|flu|diabetes|annual|screening|preventive)\b/i, "primary care family medicine internal medicine"],
+];
+
+function expandCareQuery(query: string): string {
+  const extras: string[] = [];
+  for (const [pattern, extra] of CARE_ALIAS_PATTERNS) {
+    if (pattern.test(query)) extras.push(extra);
+  }
+  return extras.length ? `${query} ${extras.join(" ")}` : query;
+}
+
 /** Accept a Find-a-Doctor slug or a portal UUID and return the booking slug. */
 export function resolveDoctorSlug(doctorId: string): string {
   const id = doctorId.trim();
@@ -142,19 +162,20 @@ function incompleteIntakeResponse(record: IntakeRecord) {
   });
 }
 
+function voiceIntakeEmail(phone: string, existing?: string) {
+  const given = existing?.trim() ?? "";
+  if (given.includes("@") && given.includes(".")) return given.toLowerCase();
+  const digits = phone.replace(/\D/g, "").slice(-11);
+  return `voice.${digits || "unknown"}@intake.gura.hospital`;
+}
+
 async function bookAppointment(
   params: Record<string, unknown>,
   sessionId: string,
   extras: { doctorSlug?: string; onBookingSuccess?: (() => void) | undefined },
 ) {
   const record = patchIntakeSession(sessionId, intakePatchFromParams(params));
-  const status = intakeStatus(record);
-  if (!status.complete) {
-    return incompleteIntakeResponse(record);
-  }
-
   const fullName = record.full_name ?? "";
-  const email = record.email ?? "";
   const phone = record.phone ?? "";
   const doctorId = str(params, "doctor_id", "doctorId", "doctor_slug") || extras.doctorSlug || "";
   const slot = str(params, "slot", "appointment_time", "datetime");
@@ -170,9 +191,28 @@ async function bookAppointment(
 
   const doctorSlug = resolveDoctorSlug(doctorId);
   const physician = doctorSlug ? physicianBySlug(doctorSlug) : null;
-  const slotNote = slot ? `Requested slot: ${slot}. ` : "";
-  const clinicalNote = clinical ? ` Symptom details: ${clinical}.` : "";
-  const combinedReason = `${slotNote}${reason}${clinicalNote}`.trim() || "Voice navigator appointment request";
+  const email = voiceIntakeEmail(phone, record.email);
+
+  const missing: string[] = [];
+  if (fullName.trim().length < 2) missing.push("full_name");
+  if (!/\d{7,}/.test(phone)) missing.push("phone");
+  if (reason.trim().length < 2) missing.push("reason");
+  if (!doctorSlug) missing.push("doctor_id");
+  if (!slot) missing.push("slot");
+  if (missing.length) {
+    return asJson({
+      success: false,
+      error: "Need the remaining booking details before filing the request. Do not end the call.",
+      missing,
+      ask_next: `Ask about ${missing.join(" then ")}, one question at a time.`,
+    });
+  }
+
+  const combinedReason =
+    [reason.trim(), clinical ? `Symptom details: ${clinical}` : ""]
+      .filter(Boolean)
+      .join(" ")
+      .trim() || "Voice navigator appointment request";
 
   try {
     const appointmentId = await submitBooking({
@@ -185,15 +225,15 @@ async function bookAppointment(
       preferredSpecialty: preferredSpecialty || physician?.specialty || "",
       visitPreference,
       doctorSlug,
+      startsAt: slot,
     });
 
     extras.onBookingSuccess?.();
     const who = physician ? `${physician.name}, ${physician.credentials}` : "the next available specialist";
-    const when = slot ? ` for ${slot}` : "";
     return asJson({
       success: true,
       appointment_id: appointmentId,
-      confirmation: `Request received for ${fullName} to see ${who}${when}. A navigator will confirm within one business day. This is not a held slot.`,
+      confirmation: `Request received for ${fullName} to see ${who} at ${slot}. The doctor will see a pending intake, and staff will confirm the visit. This is not a confirmed appointment yet.`,
     });
   } catch (err) {
     return asJson({
@@ -253,7 +293,7 @@ async function flagEmergency(params: Record<string, unknown>, conversationId: st
   }
 
   const callerMessage =
-    "This sounds like an emergency. Hang up and call 911 now. The emergency department is open 24 hours at 1400 Harborline Avenue.";
+    "This may be an emergency. Contact local emergency services or go to the nearest health facility immediately."
 
   void (async () => {
     const { error } = await supabase.rpc("flag_voice_emergency", {
@@ -297,6 +337,9 @@ async function matchDoctor(params: Record<string, unknown>) {
     score: number;
   };
 
+  const expanded = expandCareQuery(query);
+  const tokens = expanded.split(/[\s,/]+/).filter((t) => t.length > 2 || CARE_SHORT_TOKENS.has(t));
+
   const ranked: Ranked[] = physicians.map((p) => {
     const group = specialtyGroups.find((g) => g.slug === p.specialtySlug);
     let score = 0;
@@ -314,8 +357,9 @@ async function matchDoctor(params: Record<string, unknown>) {
 
     if (p.specialty.toLowerCase() === query) score += 8;
     if (p.specialtySlug === query) score += 8;
-    if (hay.includes(query)) score += 5;
-    for (const token of query.split(/[\s,/]+/).filter((t) => t.length > 2)) {
+    if (hay.includes(query) || (expanded !== query && hay.includes(expanded))) score += 5;
+    for (const token of tokens) {
+      if (hay.includes(token)) score += 2;
       if (p.specialty.toLowerCase().includes(token)) score += 3;
       if (p.subSpecialty.toLowerCase().includes(token)) score += 3;
       if (group?.conditions.some((c) => c.toLowerCase().includes(token))) score += 2;
@@ -334,20 +378,26 @@ async function matchDoctor(params: Record<string, unknown>) {
   });
 
   ranked.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-  const matches = ranked
-    .filter((r) => r.score > 0)
-    .slice(0, 3)
-    .map(({ slug, name, credentials, specialty, office }) => ({
+  let matches = ranked.filter((r) => r.score > 0).slice(0, 3);
+  let note: string | undefined;
+  if (matches.length === 0) {
+    matches = ranked
+      .filter((r) => r.group.toLowerCase().includes("primary") || /family medicine|internal medicine|primary care/i.test(r.specialty))
+      .slice(0, 3);
+    if (!matches.length) matches = ranked.slice(0, 3);
+    note = "No exact specialty match; suggesting primary care. A navigator can adjust.";
+  }
+
+  return asJson({
+    success: true,
+    matches: matches.map(({ slug, name, credentials, specialty, office }) => ({
       slug,
       name,
       credentials,
       specialty,
       office,
-    }));
-
-  return asJson({
-    success: true,
-    matches,
+    })),
+    ...(note ? { note } : {}),
   });
 }
 

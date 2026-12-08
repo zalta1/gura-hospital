@@ -44,7 +44,7 @@ function FindADoctor() {
     <>
       <PageHero
         title="Find a Doctor"
-        subtitle="Search the medical staff directory by specialty. Request a visit online or by phone at (555) 210-0000."
+        subtitle="Search the medical staff directory by specialty. Request a visit online through our care navigation demo."
       />
 
       <section className="mx-auto max-w-7xl space-y-4 px-4 py-16">

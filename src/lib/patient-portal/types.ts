@@ -1,8 +1,7 @@
 /** Demo patient portal models. All records carry patientId so reads can be scoped. */
 
-export const MORGAN_PATIENT_ID = "c2222222-2222-2222-2222-222222222222";
-/** Same appointment row the Doctor Portal seeds for Morgan's Holter follow-up. */
-export const HOLTER_APPOINTMENT_ID = "a2222222-2222-2222-2222-222222222222";
+export const DEMO_PATIENT_ID = "20000000-0000-0000-0000-000000000001";
+export const DEMO_APPOINTMENT_ID = "30000000-0000-0000-0000-000000000001";
 
 export type VisitMode = "in_person" | "telehealth";
 export type ApptStatus = "pending" | "confirmed" | "completed" | "cancelled";

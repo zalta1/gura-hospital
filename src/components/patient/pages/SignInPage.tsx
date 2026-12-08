@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { signInAsMorgan } from "@/lib/patient-portal/session";
+import { signInAsKenyanDemoPatient } from "@/lib/patient-portal/session";
 import { Button } from "@/components/ui/button";
 
 export function SignInPage() {
   const navigate = useNavigate();
 
   function enter() {
-    signInAsMorgan();
+    signInAsKenyanDemoPatient();
     void navigate({ to: "/patient" });
   }
 
@@ -18,12 +18,12 @@ export function SignInPage() {
           <p className="text-[10px] uppercase tracking-[0.16em] text-gold">Gura Hospital</p>
           <h1 className="mt-1 font-display text-2xl">Patient portal</h1>
           <p className="mt-2 text-sm text-primary-foreground/70">
-            Demo chart for Morgan Ellis. No password is required.
+            Demo chart for Amina Wanjiru. No password is required.
           </p>
         </div>
         <div className="space-y-4 bg-card px-8 py-8">
           <Button type="button" variant="gold" size="pillLg" className="w-full" onClick={enter}>
-            Sign in as Morgan Ellis
+            Sign in as Amina Wanjiru
           </Button>
           <form
             className="space-y-3"
@@ -37,7 +37,7 @@ export function SignInPage() {
               <input
                 id="demo-email"
                 className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                defaultValue="morgan.ellis@patient.example"
+                defaultValue="amina.wanjiru@patient.example"
                 readOnly
               />
             </label>
@@ -46,10 +46,11 @@ export function SignInPage() {
             </Button>
           </form>
           <p className="text-xs text-muted-foreground">
-            UnitedHealthcare · Cardiology with Dr. Amara Velloso. This demo is separate from staff sign-in.
+            Synthetic Kenyan demo patient. This demo is separate from staff sign-in.
           </p>
         </div>
       </div>
     </div>
   );
 }
+

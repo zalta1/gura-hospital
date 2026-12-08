@@ -26,6 +26,7 @@ import {
 } from "@/lib/portal/local-demo";
 import { scheduleOutboundReminder, fetchReminderJob } from "@/lib/twilio/schedule-reminder";
 import type { OutboundReminderMeta, ReminderJob } from "@/lib/twilio/reminder-job-types";
+import { kenyaPatientSeed } from "@/lib/portal/kenya-patient-seed";
 
 export type { OutboundReminderMeta } from "@/lib/twilio/reminder-job-types";
 export type AssignAppointmentSlot = {
@@ -81,11 +82,6 @@ export type PatientTimeline = {
 export type FollowupResultRow = AiFollowup & {
   patients: Pick<Patient, "id" | "full_name"> | null;
 };
-
-const P1 = "c1111111-1111-1111-1111-111111111111";
-const P2 = "c2222222-2222-2222-2222-222222222222";
-const P3 = "c3333333-3333-3333-3333-333333333333";
-const P4 = "c4444444-4444-4444-4444-444444444444";
 
 function hoursFromStartOfDay(hours: number, dayOffset = 0) {
   const d = new Date();
@@ -155,135 +151,38 @@ type Store = {
 function createStore(): Store {
   const now = new Date().toISOString();
   const doctors = seedDoctors();
-  const patients: Patient[] = [
-    {
-      id: P1,
-      full_name: "Jordan Avery",
-      dob: "1988-04-12",
-      email: "jordan.avery@patient.example",
-      phone: "(555) 401-2201",
-      address: "88 Harbor Walk, Fairmont Ridge",
-      insurance: "Aetna PPO",
-      assigned_doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      created_at: now,
-    },
-    {
-      id: P2,
-      full_name: "Morgan Ellis",
-      dob: "1975-09-03",
-      email: "morgan.ellis@patient.example",
-      phone: "(555) 401-2202",
-      address: "14 Cedar Lane, Alder Bay",
-      insurance: "UnitedHealthcare",
-      assigned_doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      created_at: now,
-    },
-    {
-      id: P3,
-      full_name: "Riley Chen",
-      dob: "1992-01-28",
-      email: "riley.chen@patient.example",
-      phone: "(555) 401-2203",
-      address: "9 Oak Street, Fairmont Ridge",
-      insurance: "Blue Cross",
-      assigned_doctor_id: LOCAL_CALLUM_DOCTOR_ID,
-      created_at: now,
-    },
-    {
-      id: P4,
-      full_name: "Sam Okonkwo",
-      dob: "1968-11-15",
-      email: "sam.okonkwo@patient.example",
-      phone: "(555) 401-2204",
-      address: "220 Ridge Ave, Fairmont Ridge",
-      insurance: "Medicare",
-      assigned_doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      created_at: now,
-    },
-  ];
-
-  const appointments: Appointment[] = [
-    {
-      id: "a1111111-1111-1111-1111-111111111111",
-      patient_id: P1,
-      doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      datetime: hoursFromStartOfDay(9),
+  const patients: Patient[] = kenyaPatientSeed.map((seed, index) => ({
+    id: seed.id,
+    profile_id: index === 0 ? "66666666-6666-6666-6666-666666666666" : null,
+    full_name: `${seed.firstName} ${seed.lastName}`,
+    dob: seed.dateOfBirth,
+    email: null,
+    phone: seed.phone,
+    address: null,
+    insurance: null,
+    assigned_doctor_id: doctorIdForSlug(seed.doctorSlug),
+    created_at: now,
+  }));
+  const appointments: Appointment[] = kenyaPatientSeed.map((seed, index) => {
+    const doctor = doctors.find((item) => item.slug === seed.doctorSlug);
+    const confirmed = index % 3 !== 0;
+    return {
+      id: `30000000-0000-0000-0000-${String(index + 1).padStart(12, "0")}`,
+      patient_id: seed.id,
+      doctor_id: doctorIdForSlug(seed.doctorSlug),
+      datetime: hoursFromStartOfDay(9 + (index % 8), Math.floor(index / 8)),
       appointment_date: null,
       appointment_time: null,
-      status: "confirmed",
-      pipeline_stage: "confirmed",
-      reason_for_visit: "Palpitations and fatigue",
-      preferred_specialty: "Cardiology",
+      status: confirmed ? "confirmed" : "pending",
+      pipeline_stage: confirmed ? "confirmed" : "pending_intake",
+      reason_for_visit: seed.visitReason,
+      preferred_specialty: doctor?.specialty ?? "General Practice",
       visit_preference: "in-person",
       visit_type: "in_person",
-      campus: "Fairmont Ridge",
+      campus: "Gura Hospital, Kenya",
       created_at: now,
-    },
-    {
-      id: "a2222222-2222-2222-2222-222222222222",
-      patient_id: P2,
-      doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      datetime: hoursFromStartOfDay(11),
-      appointment_date: null,
-      appointment_time: null,
-      status: "pending",
-      pipeline_stage: "navigator_matched",
-      reason_for_visit: "Follow-up after Holter monitor",
-      preferred_specialty: "Cardiology",
-      visit_preference: "telehealth",
-      visit_type: "telehealth",
-      campus: "Fairmont Ridge",
-      created_at: now,
-    },
-    {
-      id: "a3333333-3333-3333-3333-333333333333",
-      patient_id: P3,
-      doctor_id: LOCAL_CALLUM_DOCTOR_ID,
-      datetime: hoursFromStartOfDay(14),
-      appointment_date: null,
-      appointment_time: null,
-      status: "pending",
-      pipeline_stage: "pending_intake",
-      reason_for_visit: "Annual physical",
-      preferred_specialty: "Internal Medicine",
-      visit_preference: "in-person",
-      visit_type: "in_person",
-      campus: "Alder Bay",
-      created_at: now,
-    },
-    {
-      id: "a4444444-4444-4444-4444-444444444444",
-      patient_id: P4,
-      doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      datetime: hoursFromStartOfDay(10, 1),
-      appointment_date: null,
-      appointment_time: null,
-      status: "confirmed",
-      pipeline_stage: "confirmed",
-      reason_for_visit: "Chest discomfort on exertion",
-      preferred_specialty: "Cardiology",
-      visit_preference: "in-person",
-      visit_type: "in_person",
-      campus: "Fairmont Ridge",
-      created_at: now,
-    },
-    {
-      id: "a5555555-5555-5555-5555-555555555555",
-      patient_id: P1,
-      doctor_id: LOCAL_AMARA_DOCTOR_ID,
-      datetime: hoursFromStartOfDay(10, -7),
-      appointment_date: null,
-      appointment_time: null,
-      status: "completed",
-      pipeline_stage: "completed",
-      reason_for_visit: "New patient cardiology consult",
-      preferred_specialty: "Cardiology",
-      visit_preference: "in-person",
-      visit_type: "in_person",
-      campus: "Fairmont Ridge",
-      created_at: now,
-    },
-  ];
+    };
+  });
 
   return {
     doctors,
@@ -296,95 +195,12 @@ function createStore(): Store {
         name: "Priya Nair",
         role_title: "Care Navigator",
         department: "Patient Access",
-        shift_schedule: "Mon–Fri 07:00–15:00",
-        created_at: now,
-      },
-      {
-        id: "cd222222-2222-2222-2222-222222222222",
-        profile_id: null,
-        name: "Diego Alvarez",
-        role_title: "Unit Coordinator",
-        department: "Heart Center",
-        shift_schedule: "Sun–Wed 15:00–23:00",
-        created_at: now,
-      },
-      {
-        id: "cd333333-3333-3333-3333-333333333333",
-        profile_id: null,
-        name: "Hannah Brooks",
-        role_title: "Billing Specialist",
-        department: "Revenue Cycle",
-        shift_schedule: "Mon–Fri 09:00–17:00",
+        shift_schedule: "Mon?Fri 07:00?15:00 EAT",
         created_at: now,
       },
     ],
-    billing: [
-      {
-        id: "b1111111-1111-1111-1111-111111111111",
-        patient_id: P1,
-        appointment_id: "a5555555-5555-5555-5555-555555555555",
-        amount: 425,
-        status: "paid",
-        payer: "Aetna PPO",
-        created_at: isoOffset(-2 * 24 * 60 * 60 * 1000),
-      },
-      {
-        id: "b2222222-2222-2222-2222-222222222222",
-        patient_id: P2,
-        appointment_id: "a2222222-2222-2222-2222-222222222222",
-        amount: 180,
-        status: "pending",
-        payer: "UnitedHealthcare",
-        created_at: isoOffset(-24 * 60 * 60 * 1000),
-      },
-      {
-        id: "b3333333-3333-3333-3333-333333333333",
-        patient_id: P4,
-        appointment_id: null,
-        amount: 960,
-        status: "insurance_review",
-        payer: "Medicare",
-        created_at: isoOffset(-3 * 24 * 60 * 60 * 1000),
-      },
-      {
-        id: "b4444444-4444-4444-4444-444444444444",
-        patient_id: P3,
-        appointment_id: "a3333333-3333-3333-3333-333333333333",
-        amount: 210,
-        status: "denied",
-        payer: "Blue Cross",
-        created_at: isoOffset(-10 * 24 * 60 * 60 * 1000),
-      },
-    ],
-    inventory: [
-      {
-        id: "ce111111-1111-1111-1111-111111111111",
-        name: "ECG electrode packs",
-        category: "Cardiology",
-        quantity_on_hand: 12,
-        reorder_threshold: 20,
-        unit_cost: 18.5,
-        created_at: now,
-      },
-      {
-        id: "ce222222-2222-2222-2222-222222222222",
-        name: "Nitrile gloves (box)",
-        category: "PPE",
-        quantity_on_hand: 140,
-        reorder_threshold: 40,
-        unit_cost: 9.25,
-        created_at: now,
-      },
-      {
-        id: "ce333333-3333-3333-3333-333333333333",
-        name: "Holter monitor kits",
-        category: "Diagnostics",
-        quantity_on_hand: 3,
-        reorder_threshold: 5,
-        unit_cost: 220,
-        created_at: now,
-      },
-    ],
+    billing: [],
+    inventory: [],
     audit: [
       {
         id: newId(),
@@ -392,121 +208,22 @@ function createStore(): Store {
         action: "seed.bootstrap",
         target_table: "profiles",
         target_id: LOCAL_ADMIN_ID,
-        detail: "Local demo store loaded",
+        detail: "Kenya synthetic demo patients loaded",
         timestamp: now,
         profiles: { full_name: "Gura Admin", email: "admin@gurahospital.demo" },
       },
     ],
-    reports: [
-      {
-        id: "d1111111-1111-1111-1111-111111111111",
-        patient_id: P1,
-        doctor_id: LOCAL_AMARA_DOCTOR_ID,
-        appointment_id: "a5555555-5555-5555-5555-555555555555",
-        diagnosis: "Paroxysmal atrial fibrillation (provisional)",
-        notes:
-          "Discussed symptom diary, ECG reviewed. Plan for ambulatory monitoring. Patient counseled on when to seek emergency care.",
-        vitals: { bp: "128/78", hr: 92, temp: 98.4, spo2: 98 },
-        ai_drafted: false,
-        approved_by_doctor: true,
-        created_at: isoOffset(-7 * 24 * 60 * 60 * 1000),
-      },
-    ],
-    medications: [
-      {
-        id: "e1111111-1111-1111-1111-111111111111",
-        patient_id: P1,
-        doctor_id: LOCAL_AMARA_DOCTOR_ID,
-        drug_name: "Metoprolol tartrate",
-        dose: "25 mg",
-        schedule: "Twice daily with meals",
-        duration: "30 days",
-        created_at: now,
-      },
-    ],
-    reminders: [
-      {
-        id: "aa111111-1111-1111-1111-111111111111",
-        patient_id: P1,
-        medication_plan_id: "e1111111-1111-1111-1111-111111111111",
-        scheduled_time: isoOffset(2 * 60 * 60 * 1000),
-        channel: "sms",
-        status: "pending",
-        approved_to_send: false,
-        created_at: now,
-      },
-    ],
-    followups: [
-      {
-        id: "f1111111-1111-1111-1111-111111111111",
-        patient_id: P1,
-        doctor_id: LOCAL_AMARA_DOCTOR_ID,
-        follow_up_date: isoOffset(-24 * 60 * 60 * 1000),
-        status: "completed",
-        summary_json: {
-          adherence: "mostly_adherent",
-          sentiment: "cautiously_positive",
-          symptoms_reported: ["mild fatigue"],
-          escalation_flag: false,
-        },
-        transcript_text:
-          "Navigator: How have you been feeling since your visit?\nPatient: A bit tired but the palpitations are less frequent.",
-        resolved_at: isoOffset(-20 * 60 * 60 * 1000),
-        created_at: now,
-      },
-      {
-        id: "f2222222-2222-2222-2222-222222222222",
-        patient_id: P2,
-        doctor_id: LOCAL_AMARA_DOCTOR_ID,
-        follow_up_date: isoOffset(-3 * 60 * 60 * 1000),
-        status: "escalated",
-        summary_json: {
-          adherence: "uncertain",
-          sentiment: "distressed",
-          symptoms_reported: ["chest pressure", "shortness of breath"],
-          escalation_flag: true,
-        },
-        transcript_text:
-          "Navigator: Any new symptoms today?\nPatient: I have pressure in my chest and feel short of breath when walking.",
-        resolved_at: null,
-        created_at: now,
-      },
-    ],
-    activity: [
-      {
-        id: "ca111111-1111-1111-1111-111111111111",
-        patient_id: P2,
-        activity_type: "wellness_check",
-        outcome: "escalated",
-        summary: "Chest pressure reported — escalated to care team",
-        related_id: "f2222222-2222-2222-2222-222222222222",
-        created_at: isoOffset(-3 * 60 * 60 * 1000),
-      },
-      {
-        id: "ca222222-2222-2222-2222-222222222222",
-        patient_id: P1,
-        activity_type: "wellness_check",
-        outcome: "completed",
-        summary: "Post-visit check completed; adherence mostly good",
-        related_id: "f1111111-1111-1111-1111-111111111111",
-        created_at: isoOffset(-24 * 60 * 60 * 1000),
-      },
-      {
-        id: "ca333333-3333-3333-3333-333333333333",
-        patient_id: P1,
-        activity_type: "voice_navigator",
-        outcome: "completed",
-        summary: "Intake navigator matched to Cardiology",
-        related_id: "a1111111-1111-1111-1111-111111111111",
-        created_at: isoOffset(-2 * 24 * 60 * 60 * 1000),
-      },
-    ],
+    reports: [],
+    medications: [],
+    reminders: [],
+    followups: [],
+    activity: [],
   };
 }
 
 const db = createStore();
 
-const BOOKINGS_STORAGE_KEY = "gura_local_portal_bookings";
+const BOOKINGS_STORAGE_KEY = "gura_africa_local_portal_bookings_v1";
 export const LOCAL_BOOKING_EVENT = "gura-local-booking";
 
 function persistBookings() {
@@ -564,7 +281,7 @@ export async function flagVoiceEmergency(reason: string, conversationId: string 
     patient_id: null,
     activity_type: "voice_navigator",
     outcome: "escalated",
-    summary: `Emergency flag: caller instructed to call 911. Reason: ${reason}`,
+    summary: `Emergency flag: caller was instructed to seek local emergency help. Reason: ${reason}`,
     related_id: id,
     created_at: now,
   });
@@ -700,7 +417,7 @@ export async function resolveEscalation(id: string) {
       : {};
   row.status = "completed";
   row.resolved_at = new Date().toISOString();
-  row.summary_json = { ...prev, escalation_flag: false, resolved: true } as Json;
+  row.summary_json = { ...prev, escalation_flag: false, resolved: true } as NonNullable<Json>;
   await writeAudit("escalation.resolve", "ai_followups", id, "Marked resolved by staff/admin");
 }
 
@@ -717,7 +434,18 @@ export async function upsertStaff(row: Database["public"]["Tables"]["staff"]["In
   if (row.id) {
     const idx = db.staff.findIndex((s) => s.id === row.id);
     if (idx >= 0) {
-      db.staff[idx] = { ...db.staff[idx], ...row, id: row.id };
+      const current = db.staff[idx];
+      if (current) {
+        db.staff[idx] = {
+          id: row.id,
+          profile_id: row.profile_id ?? current.profile_id,
+          name: row.name,
+          role_title: row.role_title,
+          department: row.department,
+          shift_schedule: row.shift_schedule ?? current.shift_schedule,
+          created_at: row.created_at ?? current.created_at,
+        };
+      }
     }
   } else {
     db.staff.push({
@@ -817,12 +545,12 @@ export async function submitBooking(input: LocalBookingInput): Promise<string> {
   const doctorId = doctor?.id ?? null;
 
   let visitType: Appointment["visit_type"] = "in_person";
-  let campus = "Fairmont Ridge";
+  let campus = "Nairobi County";
   if (input.visitPreference === "telehealth") {
     visitType = "telehealth";
     campus = "Telehealth";
   } else if (input.visitPreference === "alder-bay") {
-    campus = "Alder Bay";
+    campus = "Nairobi County";
   }
 
   const now = new Date().toISOString();
@@ -843,7 +571,7 @@ export async function submitBooking(input: LocalBookingInput): Promise<string> {
       appointments: listBusyAppointments(),
     });
     visitType = slot.visitType;
-    campus = slot.visitType === "telehealth" ? "Telehealth" : slot.location || "Fairmont Ridge";
+    campus = slot.visitType === "telehealth" ? "Telehealth" : slot.location || "Nairobi County";
     slotStart = slot.startsAt;
     slotDate = hospitalDateFromIso(slot.startsAt);
     slotTime = `${hospitalClock(slot.startsAt)}:00`;
@@ -853,6 +581,7 @@ export async function submitBooking(input: LocalBookingInput): Promise<string> {
   if (!patient) {
     patient = {
       id: newId(),
+      profile_id: null,
       full_name: fullName,
       dob: input.dob || null,
       email,

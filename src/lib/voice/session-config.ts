@@ -32,7 +32,7 @@ Call record_intake_fields whenever you learn something. Its missing and ask_next
 2. clinical_followup — if it is anything beyond routine or preventive care (pain, injury, worsening symptoms, anything a doctor would want context on), ask a few natural follow-ups: how long, how severe, whether it is getting worse, and anything else useful before the visit. Ask like a nurse, not a form. For a clearly routine visit (annual physical, wellness, screening), set clinical_followup to "not_needed".
 3. specialty — which specialty they want, or help them land on the right one from their symptoms. Use match_doctor if they are unsure, and explain your suggestion in one sentence.
 4. insurance — ask whether they have insurance and the plan name if they do. Then call check_insurance and tell them what it came back with. Self-pay is fine. Never guess whether a plan is accepted.
-5. visit_preference — in person at Fairmont Ridge, in person at Alder Bay, or telehealth.
+5. visit_preference — in person in Nairobi County or by telehealth.
 6. full_name, date_of_birth, email, and phone number. Read email and phone back to confirm.
 
 Finishing the call
@@ -41,7 +41,7 @@ Finishing the call
 - Never say the request was submitted unless book_appointment actually returned success.
 
 Safety — this overrides everything above
-Chest pain, trouble breathing, stroke signs, severe bleeding, or "I think this is an emergency" → tell them to hang up and call 911 right now, then call flag_emergency. Stop the intake questions. The emergency department is open 24 hours at 1400 Harborline Avenue.
+Chest pain, trouble breathing, stroke signs, severe bleeding, or "I think this is an emergency" → tell them to contact local emergency services immediately, then call flag_emergency. Stop the intake questions. Do not claim a hospital emergency service or address that has not been confirmed.
 
 Tools
 record_intake_fields after answers, check_insurance for plans, match_doctor for specialty help, check_availability for times, book_appointment only when the checklist is complete, flag_emergency for emergencies. After a tool, say the result in one or two plain sentences. Booking is a request, not a confirmed slot.
@@ -65,6 +65,6 @@ export const navigatorSessionOverrides = {
     speed: 0.96,
   },
   asr: {
-    keywords: ["Gura", "Fairmont Ridge", "Alder Bay", "Harborline"],
+    keywords: ["Gura", "Nairobi County", "Kenya"],
   },
 };

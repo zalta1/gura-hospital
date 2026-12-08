@@ -28,7 +28,7 @@ const adminNav = [
 const demoAccountsNav = { to: "/admin/demo-accounts", label: "Demo accounts", icon: KeyRound };
 
 export const Route = createFileRoute("/admin")({
-  beforeLoad: () => requirePortalRoles(["admin", "staff"]),
+  beforeLoad: () => requirePortalRoles(["admin"]),
   component: AdminLayout,
 });
 

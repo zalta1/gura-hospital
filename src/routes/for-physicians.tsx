@@ -6,11 +6,11 @@ import { hospitalInfo } from "@/lib/hospital-data";
 const items = [
   {
     title: "Refer a Patient",
-    body: "Send a referral by secure fax to (555) 210-0301 or call the physician liaison line. Most referrals are scheduled within two business days, urgent cases same day.",
+    body: "Referral pathways and scheduling service details are to be confirmed for the Kenya edition.",
   },
   {
     title: "Transfer Center",
-    body: "One call reaches the on-call hospitalist, intensivist and bed control simultaneously. Accepting transfers 24 hours a day at (555) 210-0777.",
+    body: "Transfer coordination and on-call service details are to be confirmed for the Kenya edition.",
   },
   {
     title: "Continuing Medical Education",

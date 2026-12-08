@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { placeTwilioColdCall } from "./cold-call";
-import { sendTwilioSms } from "../sms/twilio";
+import { placeTwilioColdCall } from "./cold-call.ts";
+import { sendTwilioSms } from "../sms/twilio.ts";
 import type { ReminderJob, ReminderOutboundChannel } from "./reminder-job-types";
 
 export type { ReminderJob, ReminderOutboundChannel } from "./reminder-job-types";
@@ -81,15 +81,15 @@ async function executeJob(job: ReminderJob): Promise<ReminderJob> {
       ].filter(Boolean);
       const sayText = parts.join(" ");
       const result = await placeTwilioColdCall({ sayText });
+      const { error: _previousError, ...runningWithoutError } = running;
       const sent: ReminderJob = {
-        ...running,
+        ...runningWithoutError,
         status: "sent",
         sid: result.sid,
         twilioStatus: result.status,
         to: result.to,
         from: result.from,
         detail: result.instruction,
-        error: undefined,
         updatedAt: new Date().toISOString(),
       };
       upsertJob(sent);
@@ -97,15 +97,15 @@ async function executeJob(job: ReminderJob): Promise<ReminderJob> {
     }
 
     const result = await sendTwilioSms();
+    const { error: _previousError, ...runningWithoutError } = running;
     const sent: ReminderJob = {
-      ...running,
+      ...runningWithoutError,
       status: "sent",
       sid: result.sid,
       twilioStatus: result.status,
       to: result.to,
       from: result.from,
       detail: result.body,
-      error: undefined,
       updatedAt: new Date().toISOString(),
     };
     upsertJob(sent);

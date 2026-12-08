@@ -63,7 +63,7 @@ export function DoctorAvailabilityPanel({ doctorId }: { doctorId: string }) {
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("13:00");
   const [visitType, setVisitType] = useState<VisitType>("in_person");
-  const [location, setLocation] = useState("Fairmont Ridge");
+  const [location, setLocation] = useState("Nairobi County");
   const [recurrenceEnd, setRecurrenceEnd] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [blockDate, setBlockDate] = useState("");
@@ -400,7 +400,7 @@ export function DoctorAvailabilityPanel({ doctorId }: { doctorId: string }) {
                 id="availability-location"
                 required
                 value={location}
-                placeholder="Fairmont Ridge"
+                placeholder="Nairobi County"
                 onChange={(event) => setLocation(event.target.value)}
               />
             </div>
@@ -529,7 +529,7 @@ export function DoctorAvailabilityPanel({ doctorId }: { doctorId: string }) {
                     setStartTime(window.startTime);
                     setEndTime(window.endTime);
                     setVisitType(window.visitType);
-                    setLocation(window.location ?? "Fairmont Ridge");
+                    setLocation(window.location ?? "Nairobi County");
                     setRecurrenceEnd(window.recurrenceEndDate ?? "");
                     setFormError(null);
                     setAffected([]);

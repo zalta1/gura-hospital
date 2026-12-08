@@ -92,8 +92,10 @@ function AppointmentRowCard({ row, doctorId }: { row: AppointmentRow; doctorId: 
       <p className="font-medium text-primary">{row.patients?.full_name ?? "Unknown patient"}</p>
       <p className="mt-1 text-sm text-muted-foreground">{row.reason_for_visit || "No reason recorded"}</p>
       <p className="mt-2 text-xs text-muted-foreground">
-        {row.patients?.insurance || "Insurance not provided"} ·{" "}
-        {visitPreferenceLabel(row.visit_preference, row.campus, row.visit_type)}
+        {[row.preferred_specialty, row.patients?.phone, row.patients?.insurance || "Insurance not provided"]
+          .filter(Boolean)
+          .join(" · ")}{" "}
+        · {visitPreferenceLabel(row.visit_preference, row.campus, row.visit_type)}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
         {row.appointment_date && row.appointment_time
@@ -101,7 +103,7 @@ function AppointmentRowCard({ row, doctorId }: { row: AppointmentRow; doctorId: 
           : `Requested ${formatDateTime(row.datetime)}`}
       </p>
       <Badge variant="outline" className="mt-2">
-        {row.status}
+        {row.pipeline_stage === "pending_intake" || row.status === "pending" ? "Pending intake" : row.status}
       </Badge>
     </div>
   );

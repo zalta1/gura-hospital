@@ -1,23 +1,55 @@
 import path from "node:path";
-import type { IncomingMessage } from "node:http";
+import { fileURLToPath } from "node:url";
+import http from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Duplex } from "node:stream";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import viteTsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
-import { createElevenLabsSignedUrl, SignedUrlError } from "./src/lib/voice/create-signed-url";
-import { sendTwilioSms, TwilioSmsError } from "./src/lib/sms/twilio";
-import { placeTwilioColdCall, TwilioVoiceError } from "./src/lib/twilio/cold-call";
+import { createElevenLabsSignedUrl, SignedUrlError } from "./src/lib/voice/create-signed-url.ts";
+import { sendTwilioSms, TwilioSmsError } from "./src/lib/sms/twilio.ts";
+import { placeTwilioColdCall, TwilioVoiceError } from "./src/lib/twilio/cold-call.ts";
 import {
   getReminderJob,
   getReminderJobByReminderId,
   processDueReminderJobs,
   scheduleReminderJob,
-} from "./src/lib/twilio/reminder-jobs";
+} from "./src/lib/twilio/reminder-jobs.ts";
 import type { ReminderOutboundChannel } from "./src/lib/twilio/reminder-job-types";
-import { sendNotificationEmail } from "./src/lib/mail";
+import { sendNotificationEmail } from "./src/lib/mail.ts";
 import type { SendGmailNotificationInput } from "./src/lib/notifications/gmail-types";
+
+import { existsSync, readFileSync } from "node:fs";
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+
+/** Load unprefixed secrets from .env into process.env so /api/elevenlabs/signed-url can read ELEVENLABS_*. */
+function applyLocalEnvFile(fileName = ".env") {
+  const filePath = path.resolve(configDir, fileName);
+  if (!existsSync(filePath)) return;
+  const parsed: Record<string, string> = {};
+  for (const raw of readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || !line.includes("=")) continue;
+    const i = line.indexOf("=");
+    const key = line.slice(0, i).trim();
+    let value = line.slice(i + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (key) parsed[key] = value; // last assignment in the file wins
+  }
+  for (const [key, value] of Object.entries(parsed)) {
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
+applyLocalEnvFile();
 
 function readRequestBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -311,7 +343,9 @@ function gmailNotificationDevPlugin(): Plugin {
             const raw = await readRequestBody(req);
             const json = (raw ? JSON.parse(raw) : {}) as SendGmailNotificationInput;
             const { type, to, bookingId, ...data } = json;
-            const result = await sendNotificationEmail(type, to, data, { bookingId });
+            const result = await sendNotificationEmail(type, to, data, {
+              ...(bookingId !== undefined ? { bookingId } : {}),
+            });
             res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify(result));
@@ -327,17 +361,100 @@ function gmailNotificationDevPlugin(): Plugin {
   };
 }
 
+
+function supabaseDevProxyPlugin(): Plugin {
+  const target = process.env["VITE_SUPABASE_PROXY"] ?? "http://127.0.0.1:56521";
+  const prefix = "/supabase";
+  return {
+    name: "supabase-dev-proxy",
+    enforce: "pre",
+    configureServer(server: ViteDevServer) {
+      const targetUrl = new URL(target);
+      const rewrite = (url: string) => {
+        const sliced = url.startsWith(prefix) ? url.slice(prefix.length) : url;
+        return sliced.startsWith("/") ? sliced : `/${sliced}`;
+      };
+      const isSupabase = (url: string | undefined) => {
+        const path = (url ?? "").split("?")[0] ?? "";
+        return path === prefix || path.startsWith(prefix + "/");
+      };
+
+      server.middlewares.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        if (!isSupabase(req.url)) {
+          next();
+          return;
+        }
+        const preq = http.request(
+          {
+            hostname: targetUrl.hostname,
+            port: targetUrl.port || 80,
+            path: rewrite(req.url ?? "/"),
+            method: req.method,
+            headers: { ...req.headers, host: targetUrl.host },
+          },
+          (pres) => {
+            res.writeHead(pres.statusCode ?? 502, pres.headers);
+            pres.pipe(res);
+          },
+        );
+        preq.on("error", (err) => {
+          if (!res.headersSent) {
+            res.statusCode = 502;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ error: "supabase proxy failed", message: err.message }));
+          } else {
+            res.end();
+          }
+        });
+        req.pipe(preq);
+      });
+
+      server.httpServer?.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+        if (!isSupabase(req.url)) {
+          return;
+        }
+        const preq = http.request({
+          hostname: targetUrl.hostname,
+          port: targetUrl.port || 80,
+          path: rewrite(req.url ?? "/"),
+          method: "GET",
+          headers: { ...req.headers, host: targetUrl.host },
+        });
+        preq.on("upgrade", (pres, psocket, phead) => {
+          const headerLines = Object.entries(pres.headers).flatMap(([key, value]) => {
+            if (value == null) return [];
+            const values = Array.isArray(value) ? value : [value];
+            return values.map((item) => `${key}: ${item}`);
+          });
+          socket.write(`HTTP/1.1 101 Switching Protocols\r\n${headerLines.join("\r\n")}\r\n\r\n`);
+          if (head.length) psocket.write(head);
+          if (phead.length) socket.write(phead);
+          psocket.pipe(socket);
+          socket.pipe(psocket);
+        });
+        preq.on("error", () => {
+          socket.destroy();
+        });
+        if (head.length) preq.write(head);
+        preq.end();
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  cacheDir: process.env["VITE_CACHE_DIR"] ?? "node_modules/.vite",
   resolve: {
     alias: {
-      "@/components/site": path.resolve(__dirname, "src/components/sites"),
+      "@/components/site": path.resolve(configDir, "src/components/sites"),
     },
   },
   server: {
-    port: 3000,
+    port: 3001,
     // Windows resolves localhost to 127.0.0.1 first; default Vite bind was IPv6-only (::1).
     host: true,
     strictPort: true,
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api": {
         target: process.env["VITE_API_PROXY"] ?? "http://127.0.0.1:8000",
@@ -347,7 +464,8 @@ export default defineConfig({
           if (
             pathname.startsWith("/api/elevenlabs") ||
             pathname.startsWith("/api/twilio") ||
-            pathname.startsWith("/api/notifications")
+            pathname.startsWith("/api/notifications") ||
+            pathname.startsWith("/api/voice")
           ) {
             return req.url;
           }
@@ -360,9 +478,17 @@ export default defineConfig({
         ws: true,
         changeOrigin: true,
       },
+      // Browser on a public tunnel cannot reach the local Supabase service directly.
+      "/supabase": {
+        target: process.env["VITE_SUPABASE_PROXY"] ?? "http://127.0.0.1:56521",
+        changeOrigin: true,
+        ws: true,
+        rewrite: (path) => path.replace(/^\/supabase/, ""),
+      },
     },
   },
   plugins: [
+    supabaseDevProxyPlugin(),
     elevenLabsSignedUrlDevPlugin(),
     twilioSendSmsDevPlugin(),
     twilioColdCallDevPlugin(),

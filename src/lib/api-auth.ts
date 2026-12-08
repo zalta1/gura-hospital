@@ -17,10 +17,10 @@ function constantTimeCompare(a: string, b: string): boolean {
 export function authorizeOutboundApiRequest(request: Request): { authorized: boolean; reason?: string } {
   const authHeader = request.headers.get("authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader);
-  const token = match ? match[1].trim() : null;
+  const token = match?.[1]?.trim() ?? null;
 
-  const internalSecret = process.env.INTERNAL_API_SECRET || process.env.LOVABLE_CRON_SECRET;
-  const isLocalDev = process.env.NODE_ENV !== "production" && !internalSecret;
+  const internalSecret = process.env["INTERNAL_API_SECRET"] || process.env["LOVABLE_CRON_SECRET"];
+  const isLocalDev = process.env["NODE_ENV"] !== "production" && !internalSecret;
 
   if (isLocalDev) {
     // In local demo / development environment without secrets configured, permit requests

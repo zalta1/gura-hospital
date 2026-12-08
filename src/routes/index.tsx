@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CommunityCommitmentBanner } from "@/components/sites/CommunityCommitmentBanner";
 import { ScrollReveal } from "@/components/sites/ScrollReveal";
-import { specialtyGroups } from "@/lib/hospital-data";
+import { hospitalInfo, specialtyGroups } from "@/lib/hospital-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,7 +43,7 @@ const steps = [
   {
     icon: UserCheck,
     title: "Match with the right specialist",
-    body: "Navigators pair you with a physician whose focus fits your condition, insurance, and campus preference.",
+    body: "Navigators pair you with a physician whose focus fits your needs and preferred visit type.",
   },
   {
     icon: HeartPulse,
@@ -53,10 +53,10 @@ const steps = [
 ];
 
 const stats = [
-  { value: "1978", label: "Founded" },
-  { value: "620+", label: "Physicians & APPs" },
-  { value: "41", label: "Specialties" },
-  { value: "2", label: "Campuses" },
+  { value: String(specialtyGroups.length), label: "Specialty groups" },
+  { value: "Kenya", label: "Care setting" },
+  { value: "English and Kiswahili", label: "Demo languages" },
+  { value: "Human-led", label: "Clinical decisions" },
 ];
 
 const featured = [
@@ -80,7 +80,7 @@ function Home() {
         <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/85 to-primary/40" />
         <div className="relative mx-auto flex max-w-7xl flex-col justify-center px-4 py-24 md:py-36">
           <ScrollReveal as="p" className="eyebrow mb-4" delay={40}>
-            Fairmont Ridge · Alder Bay
+            Nairobi County ? Kenya
           </ScrollReveal>
           <ScrollReveal as="h1" className="max-w-3xl text-4xl text-primary-foreground md:text-6xl" delay={120}>
             Medicine that is precise. Care that stays with you.
@@ -90,8 +90,8 @@ function Home() {
             className="mt-6 max-w-xl text-base leading-relaxed text-primary-foreground/85 md:text-lg"
             delay={200}
           >
-            More than 620 physicians across 41 specialties, same-day imaging, and navigators who
-            remain on your care team from first contact through follow-up.
+            Care navigation and specialist discovery designed around the Kenyan patient journey, from
+            first contact through follow-up.
           </ScrollReveal>
           <ScrollReveal className="mt-9 flex flex-wrap gap-3" delay={280}>
             <Button asChild size="pillLg" variant="gold">
@@ -210,7 +210,9 @@ function Home() {
               Request a visit or speak with a navigator today.
             </h2>
             <p className="mt-4 text-primary-foreground/75">
-              Care navigators: {hospitalInfoPhone()} — 24 hours a day.
+              {hospitalInfo.phone
+                ? `Care navigators: ${hospitalInfo.phone} — 24 hours a day.`
+                : "Care navigators available 24 hours a day."}
             </p>
           </ScrollReveal>
           <ScrollReveal className="flex flex-wrap gap-3" delay={100}>
@@ -227,6 +229,3 @@ function Home() {
   );
 }
 
-function hospitalInfoPhone() {
-  return "(555) 210-0000";
-}

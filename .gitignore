@@ -30,3 +30,6 @@ backend/gura.db
 .idea
 .DS_Store
 supabase/.temp
+
+# African edition local Supabase / Vite credentials
+.env.local

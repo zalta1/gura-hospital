@@ -1,14 +1,14 @@
 from enum import Enum
 from functools import lru_cache
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_DEFAULT_SECRET = "INSECURE-LOCAL-DEV-KEY-CHANGE-ME"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", "../.env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=(".env.local", "../.env.local", ".env", "../.env"), extra="ignore")
 
     app_name: str = "Gura Care Navigation API"
     environment: str = "local"
@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 480
     database_url: str = "sqlite:///./gura.db"
+    supabase_url: str = Field(default="http://127.0.0.1:56521", validation_alias=AliasChoices("SUPABASE_URL", "VITE_SUPABASE_URL"))
+    supabase_anon_key: str | None = Field(default=None, validation_alias=AliasChoices("SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"))
     redis_url: str | None = None
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     default_organization_slug: str = "gura-hospital"

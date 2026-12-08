@@ -59,6 +59,7 @@ import { Route as ApiTwilioColdCallRouteImport } from './routes/api.twilio.cold-
 import { Route as ApiTwilioReminderJobRouteImport } from './routes/api.twilio.reminder-job'
 import { Route as ApiTwilioScheduleReminderRouteImport } from './routes/api.twilio.schedule-reminder'
 import { Route as ApiTwilioSendSmsRouteImport } from './routes/api.twilio.send-sms'
+import { Route as ApiVoiceKokoroTtsRouteImport } from './routes/api.voice.kokoro-tts'
 import { Route as DoctorPatientsPatientIdRouteImport } from './routes/doctor.patients.$patientId'
 import { Route as DoctorPatientsPatientIdMedicationsRouteImport } from './routes/doctor.patients.$patientId.medications'
 import { Route as DoctorPatientsPatientIdReportRouteImport } from './routes/doctor.patients.$patientId.report'
@@ -315,6 +316,11 @@ const ApiTwilioSendSmsRoute = ApiTwilioSendSmsRouteImport.update({
   path: '/api/twilio/send-sms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVoiceKokoroTtsRoute = ApiVoiceKokoroTtsRouteImport.update({
+  id: '/api/voice/kokoro-tts',
+  path: '/api/voice/kokoro-tts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DoctorPatientsPatientIdRoute = DoctorPatientsPatientIdRouteImport.update({
   id: '/patients/$patientId',
   path: '/patients/$patientId',
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -436,6 +443,7 @@ export interface FileRoutesByTo {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
+  '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
@@ -549,6 +558,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -656,6 +667,7 @@ export interface FileRouteTypes {
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
+    | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
@@ -687,6 +699,7 @@ export interface RootRouteChildren {
   ApiTwilioReminderJobRoute: typeof ApiTwilioReminderJobRoute
   ApiTwilioScheduleReminderRoute: typeof ApiTwilioScheduleReminderRoute
   ApiTwilioSendSmsRoute: typeof ApiTwilioSendSmsRoute
+  ApiVoiceKokoroTtsRoute: typeof ApiVoiceKokoroTtsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1041,6 +1054,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTwilioSendSmsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/voice/kokoro-tts': {
+      id: '/api/voice/kokoro-tts'
+      path: '/api/voice/kokoro-tts'
+      fullPath: '/api/voice/kokoro-tts'
+      preLoaderRoute: typeof ApiVoiceKokoroTtsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/doctor/patients/$patientId': {
       id: '/doctor/patients/$patientId'
       path: '/patients/$patientId'
@@ -1186,6 +1206,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTwilioReminderJobRoute: ApiTwilioReminderJobRoute,
   ApiTwilioScheduleReminderRoute: ApiTwilioScheduleReminderRoute,
   ApiTwilioSendSmsRoute: ApiTwilioSendSmsRoute,
+  ApiVoiceKokoroTtsRoute: ApiVoiceKokoroTtsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -45,7 +45,7 @@ const SPOKEN_QUESTION: Record<IntakeFieldKey, string> = {
   insurance:
     "Do you have insurance? If so, what's the name of your plan? Self-pay is fine too.",
   visit_preference:
-    "Would you like an in-person visit at Fairmont Ridge or Alder Bay, or a telehealth video visit?",
+    "Would you like an in-person visit in Nairobi County or a telehealth video visit?",
   full_name: "Can I get your full name, please?",
   date_of_birth: "What's your date of birth?",
   email: "What's the best email address for you?",
@@ -232,11 +232,11 @@ function VoiceNavigatorInner({
             await clientTools.flag_emergency({ reason: text });
           } catch {
             setError(
-              "Could not flag the emergency to staff. Please call 911 now.",
+              "Could not flag the emergency to staff. Please contact local emergency services immediately.",
             );
           }
           await speakAgent(
-            "Your message describes an emergency. Please hang up and dial 911 or visit the nearest emergency department immediately. I have flagged our on-call team.",
+            "Your message describes an emergency. Please contact local emergency services or go to the nearest health facility immediately. I have flagged the care team.",
           );
           return;
         }
@@ -441,7 +441,6 @@ function VoiceNavigatorInner({
               phase={phase}
               getInputBins={() => dummyBins}
               getOutputBins={() => dummyBins}
-              isMuted={isMuted}
             />
 
             <p className="mt-6 text-sm font-medium tracking-wide uppercase text-gold">

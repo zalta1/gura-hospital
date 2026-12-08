@@ -1,16 +1,16 @@
 # Local Supabase config for Gura Hospital portals
-project_id = "gura-hospital"
+project_id = "gura-hospital-africa"
 
 [api]
 enabled = true
-port = 54321
+port = 56521
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
-port = 54322
-shadow_port = 54320
+port = 56522
+shadow_port = 56520
 major_version = 15
 
 [db.seed]
@@ -19,18 +19,28 @@ sql_paths = ["./seed.sql"]
 
 [studio]
 enabled = true
-port = 54323
+port = 56523
 
-[inbucket]
+[local_smtp]
 enabled = true
-port = 54324
+port = 56524
+smtp_port = 56525
+pop3_port = 56526
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000", "http://127.0.0.1:3000"]
-enable_signup = true
+site_url = "http://localhost:3001"
+additional_redirect_urls = ["http://localhost:3001", "http://127.0.0.1:3001"]
+enable_signup = false
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false
+
+[analytics]
+port = 56527
+
+
+[db.pooler]
+port = 56529
+

@@ -36,10 +36,10 @@ export function visitPreferenceLabel(
     return "Telehealth";
   }
   if (value === "alder-bay" || campus === "Alder Bay") {
-    return "In person — Alder Bay";
+    return "In person ? Nairobi County";
   }
   if (value === "in-person" || campus === "Fairmont Ridge") {
-    return "In person — Fairmont Ridge";
+    return "In person ? Nairobi County";
   }
   if (campus) return `In person — ${campus}`;
   return "—";

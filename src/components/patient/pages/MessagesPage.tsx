@@ -55,7 +55,7 @@ function MessagesBody() {
   return (
     <div className="space-y-3">
       <p className="border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-primary">
-        For emergencies call 911. Messages are not monitored around the clock.
+        For urgent help, contact local emergency services. Messages are not monitored around the clock.
       </p>
       {threads.length === 0 ? (
         <EmptyState title="No messages" body="When a doctor sends a note, the thread will appear here." />

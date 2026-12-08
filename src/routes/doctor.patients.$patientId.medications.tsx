@@ -19,7 +19,7 @@ import {
   syncReminderJob,
 } from "@/lib/portal/queries";
 import type { Database } from "@/integrations/supabase/types";
-import type { ReminderJob } from "@/lib/twilio/reminder-job-types";
+import type { OutboundReminderMeta, ReminderJob } from "@/lib/twilio/reminder-job-types";
 
 export const Route = createFileRoute("/doctor/patients/$patientId/medications")({
   component: MedicationsPage,
@@ -125,7 +125,7 @@ function MedicationsPage() {
         status: "pending",
         approved_to_send: approveSend,
       });
-      const outbound = "outbound" in saved ? saved.outbound : undefined;
+      const outbound = (saved as { outbound?: OutboundReminderMeta }).outbound;
       if ((channel === "sms" || channel === "cold_call") && approveSend && outbound?.job) {
         const job = outbound.job;
         setMessage(formatJobMessage(job));

@@ -9,23 +9,16 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  clearLocalPortalAuth,
-  findLocalDemoAccount,
-  isLocalPortalDemo,
-  readLocalPortalAuth,
-  toLocalPortalAuth,
-  writeLocalPortalAuth,
-} from "@/lib/portal/local-demo";
+import type { Profile, ProfileRole } from "@/lib/portal/local-demo";
 
 export type { Profile, ProfileRole } from "@/lib/portal/local-demo";
-import type { Profile } from "@/lib/portal/local-demo";
 
 type AuthContextValue = {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
   doctorId: string | null;
+  patientId: string | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<Profile>;
   signOut: () => Promise<void>;
@@ -34,166 +27,115 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function applyLocalAuth(
-  auth: ReturnType<typeof toLocalPortalAuth>,
-  setUser: (u: User | null) => void,
-  setSession: (s: Session | null) => void,
-  setProfile: (p: Profile | null) => void,
-  setDoctorId: (id: string | null) => void,
-) {
-  setSession(auth.session);
-  setUser(auth.user);
-  setProfile(auth.profile);
-  setDoctorId(auth.doctorId);
+type RolePortalTable = "profiles" | "doctors" | "patients";
+type RolePortalQueryClient = {
+  from(table: RolePortalTable): {
+    select(columns: string): {
+      eq(column: string, value: string): {
+        maybeSingle(): Promise<{ data: unknown; error: { message: string } | null }>;
+      };
+    };
+  };
+};
+
+// This narrow adapter avoids relying on stale generated PostgREST helper types
+// for the three security-critical role/link lookups. Supabase still enforces RLS.
+const rolePortalDb = supabase as unknown as RolePortalQueryClient;
+
+export async function readRolePortalRow<T>(
+  table: RolePortalTable,
+  columns: string,
+  filter: string,
+  userId: string,
+): Promise<T | null> {
+  const { data, error } = await rolePortalDb.from(table).select(columns).eq(filter, userId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as T | null;
 }
 
-async function loadProfile(userId: string): Promise<{ profile: Profile; doctorId: string | null }> {
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, role")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!profile) {
-    throw new Error("No profile found for this account. Ask an administrator to assign a role.");
-  }
+async function loadProfile(userId: string): Promise<{ profile: Profile; doctorId: string | null; patientId: string | null }> {
+  const profile = await readRolePortalRow<Profile>("profiles", "id, email, full_name, role", "id", userId);
+  if (!profile) throw new Error("No profile found for this account. Ask an administrator to assign a role.");
 
   let doctorId: string | null = null;
+  let patientId: string | null = null;
   if (profile.role === "doctor") {
-    const { data: doctor } = await supabase
-      .from("doctors")
-      .select("id")
-      .eq("profile_id", userId)
-      .maybeSingle();
+    const doctor = await readRolePortalRow<{ id: string }>("doctors", "id", "profile_id", userId);
     doctorId = doctor?.id ?? null;
   }
-
-  return { profile, doctorId };
+  if (profile.role === "patient") {
+    const patient = await readRolePortalRow<{ id: string }>("patients", "id", "profile_id", userId);
+    patientId = patient?.id ?? null;
+  }
+  return { profile, doctorId, patientId };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Always start empty so SSR HTML matches the first client paint. Reading
-  // localStorage here crashes React 19 (hydration mismatch → error page).
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [doctorId, setDoctorId] = useState<string | null>(null);
+  const [patientId, setPatientId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const applySession = useCallback(async (next: Session | null) => {
     setSession(next);
     setUser(next?.user ?? null);
     if (!next?.user) {
-      setProfile(null);
-      setDoctorId(null);
+      setProfile(null); setDoctorId(null); setPatientId(null);
       return;
     }
-    const loaded = await loadProfile(next.user.id);
-    setProfile(loaded.profile);
-    setDoctorId(loaded.doctorId);
+    try {
+      const loaded = await loadProfile(next.user.id);
+      setProfile(loaded.profile); setDoctorId(loaded.doctorId); setPatientId(loaded.patientId);
+    } catch (error) {
+      setProfile(null); setDoctorId(null); setPatientId(null);
+      throw error;
+    }
   }, []);
 
   const refresh = useCallback(async () => {
-    if (isLocalPortalDemo()) {
-      const local = readLocalPortalAuth();
-      if (local) applyLocalAuth(local, setUser, setSession, setProfile, setDoctorId);
-      else {
-        setSession(null);
-        setUser(null);
-        setProfile(null);
-        setDoctorId(null);
-      }
-      return;
-    }
-    const { data } = await supabase.auth.getSession();
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
     await applySession(data.session);
   }, [applySession]);
 
   useEffect(() => {
     let mounted = true;
-    if (isLocalPortalDemo()) {
-      const local = readLocalPortalAuth();
-      if (local && mounted) applyLocalAuth(local, setUser, setSession, setProfile, setDoctorId);
-      if (mounted) setLoading(false);
-      return () => {
-        mounted = false;
-      };
-    }
-
     void (async () => {
       try {
-        const { data } = await supabase.auth.getSession();
-        if (!mounted) return;
-        await applySession(data.session);
-      } catch (err) {
-        console.error("[portal auth]", err);
-        if (mounted) {
-          setSession(null);
-          setUser(null);
-          setProfile(null);
-          setDoctorId(null);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (mounted) await applySession(data.session);
+      } catch (error) {
+        console.error("[portal auth]", error);
+        if (mounted) { setSession(null); setUser(null); setProfile(null); setDoctorId(null); setPatientId(null); }
+      } finally { if (mounted) setLoading(false); }
     })();
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      void (async () => {
-        try {
-          await applySession(nextSession);
-        } catch (err) {
-          console.error("[portal auth]", err);
-        } finally {
-          setLoading(false);
-        }
-      })();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      window.setTimeout(() => {
+        void applySession(next).catch((error) => console.error("[portal auth]", error)).finally(() => setLoading(false));
+      }, 0);
     });
-
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
+    return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, [applySession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (isLocalPortalDemo()) {
-      const account = findLocalDemoAccount(email, password);
-      if (!account) throw new Error("Invalid login credentials");
-      const auth = toLocalPortalAuth(account);
-      writeLocalPortalAuth(auth);
-      applyLocalAuth(auth, setUser, setSession, setProfile, setDoctorId);
-      return auth.profile;
-    }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
-    if (!data.user) throw new Error("Sign-in failed.");
+    if (!data.user || !data.session) throw new Error("Sign-in failed.");
     const loaded = await loadProfile(data.user.id);
-    setSession(data.session);
-    setUser(data.user);
-    setProfile(loaded.profile);
-    setDoctorId(loaded.doctorId);
+    setSession(data.session); setUser(data.user); setProfile(loaded.profile); setDoctorId(loaded.doctorId); setPatientId(loaded.patientId);
     return loaded.profile;
   }, []);
 
   const signOut = useCallback(async () => {
-    if (isLocalPortalDemo()) {
-      clearLocalPortalAuth();
-    } else {
-      await supabase.auth.signOut();
-    }
-    setSession(null);
-    setUser(null);
-    setProfile(null);
-    setDoctorId(null);
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    setSession(null); setUser(null); setProfile(null); setDoctorId(null); setPatientId(null);
   }, []);
 
-  const value = useMemo(
-    () => ({ user, session, profile, doctorId, loading, signIn, signOut, refresh }),
-    [user, session, profile, doctorId, loading, signIn, signOut, refresh],
-  );
-
+  const value = useMemo(() => ({ user, session, profile, doctorId, patientId, loading, signIn, signOut, refresh }), [user, session, profile, doctorId, patientId, loading, signIn, signOut, refresh]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

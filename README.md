@@ -131,3 +131,7 @@ backend/app/         FastAPI application
 backend/alembic/     RLS migration
 backend/tests/       Authz, HITL, and scheduling invariants
 ```
+
+## African edition: local Supabase
+
+The `african-version` branch uses an isolated local Supabase project and Kenyan synthetic patient seed. See [docs/kenya-local-supabase.md](docs/kenya-local-supabase.md) for ports, startup, stop, and reset instructions. Do not use the local demo credentials or seed data in production.

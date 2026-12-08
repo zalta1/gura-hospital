@@ -44,9 +44,11 @@ export function Header() {
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-3.5 text-gold" /> {hospitalInfo.address}
             </span>
-            <a href="tel:5552100000" className="inline-flex items-center gap-1.5 hover:text-gold">
-              <Phone className="size-3.5 text-gold" /> {hospitalInfo.phone}
-            </a>
+            {hospitalInfo.phone ? (
+              <a href={`tel:${hospitalInfo.phone.replace(/[^+\d]/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-gold">
+                <Phone className="size-3.5 text-gold" /> {hospitalInfo.phone}
+              </a>
+            ) : null}
             <span className="inline-flex items-center gap-1.5">
               <Clock className="size-3.5 text-gold" /> {hospitalInfo.hours}
             </span>

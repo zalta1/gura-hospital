@@ -1,22 +1,19 @@
 import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
 import { PatientPortalProvider } from "@/components/patient/PatientPortalProvider";
 import { PatientShell } from "@/components/patient/PatientShell";
-import { readPatientSession } from "@/lib/patient-portal/session";
+import { requirePortalRoles } from "@/lib/portal/portal-guard";
 
 export const Route = createFileRoute("/patient")({
   beforeLoad: ({ location }) => {
-    if (location.pathname === "/patient/sign-in") return;
-    if (typeof window === "undefined") return;
-    if (!readPatientSession()) {
-      throw redirect({ to: "/patient/sign-in" });
-    }
+    if (location.pathname === "/patient/sign-in") throw redirect({ to: "/login" });
+    return requirePortalRoles(["patient"]);
   },
   component: PatientLayout,
 });
 
 function PatientLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (pathname === "/patient/sign-in") return <Outlet />;
+  if (pathname === "/patient/sign-in") return null;
   return (
     <PatientPortalProvider>
       <PatientShell>

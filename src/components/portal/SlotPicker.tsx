@@ -175,7 +175,7 @@ export function SlotPicker({
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">Times are Eastern Time at Fairmont Ridge.</p>
+      <p className="text-xs text-muted-foreground">Times are shown in East Africa Time (Nairobi).</p>
     </div>
   );
 }

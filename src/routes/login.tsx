@@ -13,19 +13,14 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { signIn, profile, loading } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin@gurahospital.demo");
-  const [password, setPassword] = useState("DemoGura2026!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (loading || !profile) return;
-    const dest =
-      profile.role === "admin" || profile.role === "staff"
-        ? "/admin"
-        : profile.role === "doctor"
-          ? "/doctor"
-          : "/";
+    const dest = portalPath(profile.role);
     void navigate({ to: dest });
   }, [loading, profile, navigate]);
 
@@ -35,13 +30,7 @@ function LoginPage() {
     setSubmitting(true);
     try {
       const p = await signIn(email.trim(), password);
-      if (p.role === "admin" || p.role === "staff") {
-        await navigate({ to: "/admin" });
-      } else if (p.role === "doctor") {
-        await navigate({ to: "/doctor" });
-      } else {
-        await navigate({ to: "/" });
-      }
+      await navigate({ to: portalPath(p.role) });
     } catch (err) {
       setError(
         err instanceof Error
@@ -59,9 +48,9 @@ function LoginPage() {
         <div className="bg-primary px-8 py-6 text-primary-foreground">
           <img src="/images/gura-logo.png" alt="" className="mb-3 h-14 w-14 rounded-md bg-white object-contain" />
           <p className="text-[10px] uppercase tracking-[0.16em] text-gold">Gura Hospital</p>
-          <h1 className="mt-1 font-display text-2xl">Staff & physician sign-in</h1>
+          <h1 className="mt-1 font-display text-2xl">Hospital portal sign-in</h1>
           <p className="mt-2 text-sm text-primary-foreground/70">
-            Demo staff logins. Visit Intake bookings show on this dashboard immediately.
+            Sign in with your hospital account. Your role opens the correct portal.
           </p>
         </div>
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-4 bg-card px-8 py-8">
@@ -91,14 +80,23 @@ function LoginPage() {
           <Button type="submit" variant="gold" size="pillLg" className="w-full" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
-          <div className="rounded-md bg-surface p-3 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Local demo accounts</p>
-            <p className="mt-1">Admin: admin@gurahospital.demo</p>
-            <p>Doctors: firstname.lastname@gurahospital.demo (see Admin → Demo accounts)</p>
-            <p>Password: DemoGura2026!</p>
-          </div>
+          {import.meta.env.DEV ? <div className="rounded-md bg-surface p-3 text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">Local development accounts</p>
+            <p className="mt-1">Admin: admin@gurahospital.demo / DemoGura2026!</p>
+            <p>Staff: priya.nair@gura.example / gura-staff-demo</p>
+            <p>Doctors: doctor@gura.example or doctor2@gura.example / gura-demo-2026</p>
+            <p>Patient demo: amina.wanjiru@patient.example / GuraPatient2026!</p>
+            <p className="mt-2">These local-only accounts are for development. Patient registration and SMS code enrollment will be added in a later step.</p>
+          </div> : null}
         </form>
       </div>
     </div>
   );
+}
+
+function portalPath(role: string): "/admin" | "/doctor" | "/patient" | "/staff/reviews" {
+  if (role === "admin") return "/admin";
+  if (role === "staff") return "/staff/reviews";
+  if (role === "doctor") return "/doctor";
+  return "/patient";
 }

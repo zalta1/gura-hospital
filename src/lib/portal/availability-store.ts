@@ -33,7 +33,7 @@ function amaraSeed(): Persisted {
     recurrenceEndDate: null as string | null,
     createdAt,
     visitType: "in_person" as const,
-    location: "Fairmont Ridge",
+    location: "Nairobi County",
   };
   const video = {
     doctorId: LOCAL_AMARA_DOCTOR_ID,

@@ -1,26 +1,27 @@
 import { formatWallClock } from "@/lib/portal/availability";
 import { fetchPatientTimeline } from "@/lib/portal/queries";
 import {
-  morganActivity,
-  morganAnnouncements,
-  morganAppointments,
-  morganCareNotes,
-  morganCheckIns,
-  morganDoctors,
-  morganDocuments,
-  morganEstimates,
-  morganImaging,
-  morganLabs,
-  morganMedications,
-  morganMessages,
-  morganNotifications,
-  morganPastFollowUps,
-  morganPatient,
-  morganStatements,
-  morganVisitSummaries,
-  morganVitals,
-} from "@/lib/patient-portal/demoPatientMorgan";
-import { MORGAN_PATIENT_ID, type ApptStatus, type DemoState, type PortalAppointment, type PortalSnapshot, type SearchHit } from "@/lib/patient-portal/types";
+  DEMO_APPOINTMENT_ID,
+  kenyaDemoActivity,
+  kenyaDemoAnnouncements,
+  kenyaDemoAppointments,
+  kenyaDemoCareNotes,
+  kenyaDemoCheckIns,
+  kenyaDemoDoctors,
+  kenyaDemoDocuments,
+  kenyaDemoEstimates,
+  kenyaDemoImaging,
+  kenyaDemoLabs,
+  kenyaDemoMedications,
+  kenyaDemoMessages,
+  kenyaDemoNotifications,
+  kenyaDemoPastFollowUps,
+  kenyaDemoPatient,
+  kenyaDemoStatements,
+  kenyaDemoVisitSummaries,
+  kenyaDemoVitals,
+} from "@/lib/patient-portal/demoPatientKenya";
+import { DEMO_PATIENT_ID, type ApptStatus, type DemoState, type PortalAppointment, type PortalSnapshot, type SearchHit } from "@/lib/patient-portal/types";
 
 function scoped<T extends { patientId: string }>(rows: T[], patientId: string) {
   return rows.filter((row) => row.patientId === patientId);
@@ -35,7 +36,7 @@ function mapStatus(status: string): ApptStatus {
 
 /** Reads only this patient's appointments from the shared portal store. */
 export async function loadSharedAppointments(patientId: string): Promise<PortalAppointment[]> {
-  if (patientId !== MORGAN_PATIENT_ID) return [];
+  if (patientId !== DEMO_PATIENT_ID) return [];
   try {
     const timeline = await fetchPatientTimeline(patientId);
     return timeline.appointments
@@ -43,7 +44,7 @@ export async function loadSharedAppointments(patientId: string): Promise<PortalA
       .map((row) => ({
         id: row.id,
         patientId,
-        doctorId: row.doctor_id ?? morganPatient.primaryDoctorId,
+        doctorId: row.doctor_id ?? kenyaDemoPatient.primaryDoctorId,
         reason: row.reason_for_visit || "Visit",
         datetime: row.datetime,
         status: mapStatus(row.status),
@@ -52,7 +53,7 @@ export async function loadSharedAppointments(patientId: string): Promise<PortalA
         ...(row.appointment_date && row.appointment_time
           ? { timeLabel: formatWallClock(row.appointment_date, row.appointment_time) }
           : {}),
-        shared: row.id === "a2222222-2222-2222-2222-222222222222",
+        shared: row.id === DEMO_APPOINTMENT_ID,
       }));
   } catch {
     return [];
@@ -60,10 +61,10 @@ export async function loadSharedAppointments(patientId: string): Promise<PortalA
 }
 
 export function buildSnapshot(patientId: string, state: DemoState, shared: PortalAppointment[]): PortalSnapshot | null {
-  if (patientId !== morganPatient.id) return null;
+  if (patientId !== kenyaDemoPatient.id) return null;
 
   const byId = new Map<string, PortalAppointment>();
-  for (const row of scoped(morganAppointments, patientId)) byId.set(row.id, row);
+  for (const row of scoped(kenyaDemoAppointments, patientId)) byId.set(row.id, row);
   for (const row of shared.filter((row) => row.patientId === patientId)) {
     const existing = byId.get(row.id);
     byId.set(row.id, existing ? { ...existing, ...row, patientId } : row);
@@ -77,41 +78,41 @@ export function buildSnapshot(patientId: string, state: DemoState, shared: Porta
     .sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
 
   const read = new Set(state.readMessageIds);
-  const messages = [...scoped(morganMessages, patientId), ...state.extraMessages.filter((m) => m.patientId === patientId)]
+  const messages = [...scoped(kenyaDemoMessages, patientId), ...state.extraMessages.filter((m) => m.patientId === patientId)]
     .map((message) => ({ ...message, read: message.read || read.has(message.id) }))
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
-  const checkIns = scoped(morganCheckIns, patientId).map((item) =>
+  const checkIns = scoped(kenyaDemoCheckIns, patientId).map((item) =>
     state.completedCheckInIds.includes(item.id) ? { ...item, status: "completed" as const } : item,
   );
 
-  const notifications = [...scoped(morganNotifications, patientId), ...state.extraNotifications.filter((n) => n.patientId === patientId)].sort(
+  const notifications = [...scoped(kenyaDemoNotifications, patientId), ...state.extraNotifications.filter((n) => n.patientId === patientId)].sort(
     (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
   );
 
-  const statements = scoped(morganStatements, patientId).map((row) =>
+  const statements = scoped(kenyaDemoStatements, patientId).map((row) =>
     state.paidStatementIds.includes(row.id) ? { ...row, status: "paid" as const, patientBalance: 0 } : row,
   );
 
   return {
-    patient: morganPatient,
-    doctors: morganDoctors,
+    patient: kenyaDemoPatient,
+    doctors: kenyaDemoDoctors,
     appointments,
     messages,
-    medications: scoped(morganMedications, patientId),
-    labs: scoped(morganLabs, patientId),
-    imaging: scoped(morganImaging, patientId),
+    medications: scoped(kenyaDemoMedications, patientId),
+    labs: scoped(kenyaDemoLabs, patientId),
+    imaging: scoped(kenyaDemoImaging, patientId),
     statements,
     notifications,
     checkIns,
-    pastFollowUps: scoped(morganPastFollowUps, patientId),
-    announcements: morganAnnouncements,
-    activity: morganActivity,
-    vitals: morganVitals,
-    documents: morganDocuments,
-    visitSummaries: morganVisitSummaries,
-    careNotes: morganCareNotes,
-    estimates: morganEstimates,
+    pastFollowUps: scoped(kenyaDemoPastFollowUps, patientId),
+    announcements: kenyaDemoAnnouncements,
+    activity: kenyaDemoActivity,
+    vitals: kenyaDemoVitals,
+    documents: kenyaDemoDocuments,
+    visitSummaries: kenyaDemoVisitSummaries,
+    careNotes: kenyaDemoCareNotes,
+    estimates: kenyaDemoEstimates,
   };
 }
 
@@ -227,3 +228,4 @@ export function ageFromDob(dob: string) {
   if (month < 0 || (month === 0 && now.getDate() < born.getDate())) age -= 1;
   return age;
 }
+

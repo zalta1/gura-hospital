@@ -545,18 +545,13 @@ export const conditionsIndex: string[] = Array.from(
 
 export const hospitalInfo = {
   name: "Gura Hospital",
-  address: "1400 Harborline Avenue, Fairmont Ridge, NY 11042",
-  phone: "(555) 210-0000",
-  hours: "7 Days a Week | 24 Hours a Day",
+  address: "Nairobi County, Kenya",
+  phone: "",
+  hours: "Hours to be confirmed",
 };
 
 export const insuranceProviders = [
-  "Cedarline Health",
-  "Northstar Mutual",
-  "Blue Harbor PPO",
-  "Meridian Care Advantage",
-  "Statewide Medicaid (demo)",
-  "Self-pay / No insurance",
+  "Self-pay / Direct payment",
 ];
 // TODO(prod): this is a fictional published roster for the demo site, not a live
 // payer/eligibility API. Voice check_insurance matches against this list only.

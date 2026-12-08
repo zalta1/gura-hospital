@@ -85,13 +85,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Gura Hospital is an academic medical center serving Fairmont Ridge and Alder Bay. Find a specialist, request an appointment, or speak with a care navigator.",
+          "Gura Hospital supports patients in Kenya with care navigation, specialist discovery, appointment requests, and follow-up.",
       },
       { name: "author", content: "Gura Hospital" },
       { property: "og:title", content: "Gura Hospital | Academic Medical Center" },
       {
         property: "og:description",
-        content: "Specialist care, 24-hour emergency services, and coordinated follow-up at Gura Hospital.",
+        content: "Care navigation, specialist discovery, appointment requests, and coordinated follow-up at Gura Hospital in Kenya.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -133,6 +133,7 @@ function RootComponent() {
   const hideChrome =
     pathname.startsWith("/admin") ||
     pathname.startsWith("/doctor") ||
+    pathname.startsWith("/staff") ||
     pathname.startsWith("/patient") ||
     pathname === "/login";
 
