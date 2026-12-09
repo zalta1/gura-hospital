@@ -1,0 +1,159 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/lib/portal/auth";
+import { issuePatientEnrollmentCode } from "@/lib/portal/enrollment";
+import { requirePortalRoles } from "@/lib/portal/portal-guard";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/staff/enrollment")({
+  beforeLoad: () => requirePortalRoles(["admin", "staff"]),
+  head: () => ({ meta: [{ title: "Patient enrollment | Gura Hospital" }] }),
+  component: PatientEnrollment,
+});
+
+type Patient = { id: string; full_name: string; phone: string | null; email: string | null; profile_id: string | null };
+type Channel = "SMS" | "WhatsApp" | "Phone call" | "Chrome" | "Gmail";
+const channels: Channel[] = ["SMS", "WhatsApp", "Phone call", "Chrome", "Gmail"];
+
+function PatientEnrollment() {
+  const { profile } = useAuth();
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [patientId, setPatientId] = useState("");
+  const [code, setCode] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [delivery, setDelivery] = useState<"sms" | "simulator" | null>(null);
+  const [destination, setDestination] = useState("");
+  const [deliveryStatus, setDeliveryStatus] = useState("");
+  const [phone, setPhone] = useState("");
+  const [nationalId, setNationalId] = useState("");
+  const [channel, setChannel] = useState<Channel>("SMS");
+  const [loading, setLoading] = useState(true);
+  const [issuing, setIssuing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error: queryError } = await supabase.from("patients").select("id, full_name, phone, email, profile_id").order("full_name");
+        if (!active) return;
+        if (queryError) setError(queryError.message);
+        else {
+          const available = (data ?? []).filter((row) => !row.profile_id) as Patient[];
+          setPatients(available);
+          setPatientId(available[0]?.id ?? "");
+        }
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load patient records.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const patient = useMemo(() => patients.find((row) => row.id === patientId) ?? null, [patients, patientId]);
+
+  useEffect(() => {
+    setPhone(patient?.phone ?? "");
+    setNationalId("");
+    setCode("");
+    setDelivery(null);
+  }, [patientId, patient?.phone]);
+
+  async function issueCode() {
+    if (!patient || !phone.trim() || !nationalId.trim()) return;
+    setError(null);
+    setCode("");
+    setDelivery(null);
+    setDeliveryStatus("");
+    setDestination("");
+    setIssuing(true);
+    try {
+      const issued = await issuePatientEnrollmentCode({ patientId: patient.id, phone, nationalId });
+      setCode(issued.code ?? "");
+      setExpiresAt(issued.expiresAt);
+      setDelivery(issued.delivery);
+      setDestination(issued.destination);
+      setDeliveryStatus(issued.status ?? "");
+      setNationalId("");
+    } catch (issueError) {
+      setError(issueError instanceof Error ? issueError.message : "Could not issue an enrollment code.");
+    } finally {
+      setIssuing(false);
+    }
+  }
+
+  const portalUrl = typeof window === "undefined" ? "http://localhost:3001/enroll" : `${window.location.origin}/enroll`;
+  const recipient = channel === "Gmail" ? patient?.email || "Patient email not recorded" : phone || patient?.phone || "Patient phone not recorded";
+  const message = `Hello ${patient?.full_name ?? ""}, activate your Gura Hospital patient portal at ${portalUrl}. Your one-time code is ${code}. It expires ${expiresAt ? new Date(expiresAt).toLocaleString() : "in 24 hours"}.`;
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <p className="eyebrow">Patient access</p>
+        <h2 className="mt-1 font-display text-2xl text-primary">Patient enrollment</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Record the patient’s phone and national ID, then send the one-time activation code by SMS or preview it in the local simulator.</p>
+      </div>
+
+      <section className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-card">
+        <div className="space-y-2">
+          <Label htmlFor="patient">Patient record</Label>
+          <select id="patient" value={patientId} onChange={(event) => setPatientId(event.target.value)} disabled={loading || issuing || patients.length === 0}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            {patients.length === 0 ? <option value="">No unlinked patient records</option> : patients.map((row) => (
+              <option key={row.id} value={row.id}>{row.full_name}{row.phone ? ` · ${row.phone}` : ""}</option>
+            ))}
+          </select>
+          {patient ? <p className="text-xs text-muted-foreground">Existing phone: {patient.phone || "not recorded"} · Email: {patient.email || "not recorded"}</p> : null}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="enrollment-phone">Kenyan mobile number</Label>
+            <Input id="enrollment-phone" type="tel" autoComplete="tel" placeholder="+254 7XX XXX XXX" value={phone} onChange={(event) => setPhone(event.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="enrollment-national-id">Patient national ID number</Label>
+            <Input id="enrollment-national-id" inputMode="numeric" autoComplete="off" placeholder="Enter the ID from the patient record" value={nationalId} onChange={(event) => setNationalId(event.target.value)} required />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">The activation SMS is addressed to this phone. The ID number is stored only as a salted password hash for verification.</p>
+        <Button type="button" variant="gold" onClick={() => void issueCode()} disabled={!patient || !phone.trim() || !nationalId.trim() || issuing}>
+          {issuing ? "Issuing and sending…" : delivery === "sms" ? "Replace code and resend SMS" : code ? "Replace activation code" : "Issue activation code"}
+        </Button>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {delivery === "sms" ? <div role="status" className="rounded-md border border-green-700/30 bg-green-50 p-4 text-sm text-green-900">
+          Activation SMS sent to {destination}{deliveryStatus ? ` · ${deliveryStatus}` : ""}. It expires {new Date(expiresAt).toLocaleString()}.
+        </div> : null}
+        {delivery === "simulator" && code ? <div className="rounded-md border border-gold/50 bg-surface p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Local simulator code · expires {new Date(expiresAt).toLocaleString()}</p>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-[0.18em] text-primary">{code}</p>
+          <p className="mt-2 text-xs text-muted-foreground">No SMS provider is configured, so this code was not sent. Use the local preview below. Reissuing invalidates this code.</p>
+        </div> : null}
+      </section>
+
+      {delivery === "simulator" && code ? <section className="rounded-lg border border-border bg-card p-5 shadow-card">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Simulator channel">
+          {channels.map((item) => <button key={item} type="button" role="tab" aria-selected={channel === item} onClick={() => setChannel(item)}
+            className={`rounded-full border px-3 py-1.5 text-sm ${channel === item ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"}`}>{item}</button>)}
+        </div>
+        <div className="mt-5 rounded-lg border border-border bg-surface p-5">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">{channel} · local preview</p>
+          <p className="mt-2 text-sm text-muted-foreground">To: {recipient}</p>
+          {channel === "Gmail" ? <>
+            <p className="mt-4 border-b border-border pb-2 font-medium">Subject: Activate your Gura Hospital patient portal</p>
+            <p className="mt-4 text-sm leading-6">{message}</p>
+          </> : channel === "Phone call" ? <>
+            <p className="mt-4 text-sm font-medium">Outgoing call script</p>
+            <p className="mt-2 text-sm leading-6">“Hello, this is Gura Hospital calling. Your patient portal activation code is {code.split("").join(" ")}. It expires in 24 hours. Please visit {portalUrl} to activate your account.”</p>
+          </> : <p className="mt-4 text-sm leading-6">{message}</p>}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Simulator only. Nothing is sent, called, or opened in an external service.</p>
+      </section> : null}
+      <p className="text-xs text-muted-foreground">Issued by {profile?.full_name ?? "staff"}. Use synthetic records for local demonstrations.</p>
+    </div>
+  );
+}

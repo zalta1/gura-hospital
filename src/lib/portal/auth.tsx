@@ -10,6 +10,7 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile, ProfileRole } from "@/lib/portal/local-demo";
+import { isEmailIdentifier, normalizeKenyanPhoneNumber } from "@/lib/portal/kenya-phone";
 
 export type { Profile, ProfileRole } from "@/lib/portal/local-demo";
 
@@ -20,7 +21,7 @@ type AuthContextValue = {
   doctorId: string | null;
   patientId: string | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<Profile>;
+  signIn: (identifier: string, password: string) => Promise<Profile>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -120,8 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, [applySession]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  const signIn = useCallback(async (identifier: string, password: string) => {
+    const normalizedIdentifier = identifier.trim();
+    const credentials = isEmailIdentifier(normalizedIdentifier)
+      ? { email: normalizedIdentifier, password }
+      : { phone: normalizeKenyanPhoneNumber(normalizedIdentifier), password };
+    const { data, error } = await supabase.auth.signInWithPassword(credentials);
     if (error) throw error;
     if (!data.user || !data.session) throw new Error("Sign-in failed.");
     const loaded = await loadProfile(data.user.id);

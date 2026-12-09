@@ -21,7 +21,8 @@ import {
   kenyaDemoVisitSummaries,
   kenyaDemoVitals,
 } from "@/lib/patient-portal/demoPatientKenya";
-import { DEMO_PATIENT_ID, type ApptStatus, type DemoState, type PortalAppointment, type PortalSnapshot, type SearchHit } from "@/lib/patient-portal/types";
+import { DEMO_PATIENT_ID, type ApptStatus, type DemoState, type PortalAppointment, type PortalPatient, type PortalSnapshot, type SearchHit } from "@/lib/patient-portal/types";
+import { kenyaPatientSeed } from "@/lib/portal/kenya-patient-seed";
 
 function scoped<T extends { patientId: string }>(rows: T[], patientId: string) {
   return rows.filter((row) => row.patientId === patientId);
@@ -36,7 +37,6 @@ function mapStatus(status: string): ApptStatus {
 
 /** Reads only this patient's appointments from the shared portal store. */
 export async function loadSharedAppointments(patientId: string): Promise<PortalAppointment[]> {
-  if (patientId !== DEMO_PATIENT_ID) return [];
   try {
     const timeline = await fetchPatientTimeline(patientId);
     return timeline.appointments
@@ -61,7 +61,73 @@ export async function loadSharedAppointments(patientId: string): Promise<PortalA
 }
 
 export function buildSnapshot(patientId: string, state: DemoState, shared: PortalAppointment[]): PortalSnapshot | null {
-  if (patientId !== kenyaDemoPatient.id) return null;
+  if (patientId !== DEMO_PATIENT_ID) {
+    const seedIndex = kenyaPatientSeed.findIndex((row) => row.id === patientId);
+    const seededPatient = kenyaPatientSeed[seedIndex];
+    const patient: PortalPatient = seededPatient
+      ? {
+          id: seededPatient.id,
+          fullName: `${seededPatient.firstName} ${seededPatient.lastName}`,
+          dob: seededPatient.dateOfBirth ?? "",
+          sex: "Not recorded",
+          email: "",
+          phone: seededPatient.phone,
+          address: "Not provided",
+          mrn: "Not assigned",
+          pharmacy: "Not assigned",
+          primaryDoctorId: "",
+          emergencyContact: { name: "Not provided", relation: "", phone: "" },
+          insurance: { payer: "Not enrolled", planType: "Not recorded", memberId: "", groupNumber: "" },
+          allergies: [],
+          conditions: [],
+          history: "No clinical history has been added to this synthetic chart.",
+          immunizations: [],
+        }
+      : {
+          id: patientId,
+          fullName: "Patient",
+          dob: "",
+          sex: "Not recorded",
+          email: "",
+          phone: "",
+          address: "Not provided",
+          mrn: "Not assigned",
+          pharmacy: "Not assigned",
+          primaryDoctorId: "",
+          emergencyContact: { name: "Not provided", relation: "", phone: "" },
+          insurance: { payer: "Not enrolled", planType: "Not recorded", memberId: "", groupNumber: "" },
+          allergies: [],
+          conditions: [],
+          history: "No clinical history is available in this portal yet.",
+          immunizations: [],
+        };
+
+    const appointments = shared.filter((row) => row.patientId === patientId).map((row) => {
+      const override = state.appointmentOverrides[row.id];
+      return override ? { ...row, ...override } : row;
+    }).sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
+
+    return {
+      patient,
+      doctors: [],
+      appointments,
+      messages: state.extraMessages.filter((row) => row.patientId === patientId),
+      medications: [],
+      labs: [],
+      imaging: [],
+      statements: [],
+      notifications: state.extraNotifications.filter((row) => row.patientId === patientId),
+      checkIns: [],
+      pastFollowUps: [],
+      announcements: kenyaDemoAnnouncements,
+      activity: [],
+      vitals: [],
+      documents: [],
+      visitSummaries: [],
+      careNotes: [],
+      estimates: [],
+    };
+  }
 
   const byId = new Map<string, PortalAppointment>();
   for (const row of scoped(kenyaDemoAppointments, patientId)) byId.set(row.id, row);

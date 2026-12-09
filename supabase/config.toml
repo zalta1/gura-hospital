@@ -31,11 +31,23 @@ pop3_port = 56526
 enabled = true
 site_url = "http://localhost:3001"
 additional_redirect_urls = ["http://localhost:3001", "http://127.0.0.1:3001"]
-enable_signup = false
+enable_signup = true
 
 [auth.email]
 enabled = true
 enable_confirmations = false
+
+[auth.sms]
+enabled = true
+enable_confirmations = false
+
+# Supabase Auth requires a declared SMS provider for phone/password accounts.
+# The enrollment code sender is separate; these local placeholders never send.
+[auth.sms.twilio]
+enabled = true
+account_sid = "local-placeholder"
+message_service_sid = "local-placeholder"
+auth_token = "local-placeholder"
 
 [analytics]
 port = 56527

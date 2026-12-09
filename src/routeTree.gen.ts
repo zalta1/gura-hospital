@@ -15,6 +15,7 @@ import { Route as BookAppointmentRouteImport } from './routes/book-appointment'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DoctorRouteImport } from './routes/doctor'
+import { Route as EnrollRouteImport } from './routes/enroll'
 import { Route as FindADoctorRouteImport } from './routes/find-a-doctor'
 import { Route as ForPatientsRouteImport } from './routes/for-patients'
 import { Route as ForPhysiciansRouteImport } from './routes/for-physicians'
@@ -50,10 +51,12 @@ import { Route as PatientUpdatesRouteImport } from './routes/patient.updates'
 import { Route as PatientVideoRouteImport } from './routes/patient.video'
 import { Route as SpecialtiesIndexRouteImport } from './routes/specialties.index'
 import { Route as SpecialtiesSlugRouteImport } from './routes/specialties.$slug'
+import { Route as StaffEnrollmentRouteImport } from './routes/staff.enrollment'
 import { Route as StaffReviewsRouteImport } from './routes/staff.reviews'
 import { Route as ApiDoctorAvailabilityRouteImport } from './routes/api.doctor.availability'
 import { Route as ApiDoctorBlocksRouteImport } from './routes/api.doctor.blocks'
 import { Route as ApiElevenlabsSignedUrlRouteImport } from './routes/api.elevenlabs.signed-url'
+import { Route as ApiEnrollmentSendCodeRouteImport } from './routes/api.enrollment.send-code'
 import { Route as ApiNotificationsSendGmailRouteImport } from './routes/api.notifications.send-gmail'
 import { Route as ApiTwilioColdCallRouteImport } from './routes/api.twilio.cold-call'
 import { Route as ApiTwilioReminderJobRouteImport } from './routes/api.twilio.reminder-job'
@@ -92,6 +95,11 @@ const ContactRoute = ContactRouteImport.update({
 const DoctorRoute = DoctorRouteImport.update({
   id: '/doctor',
   path: '/doctor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnrollRoute = EnrollRouteImport.update({
+  id: '/enroll',
+  path: '/enroll',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FindADoctorRoute = FindADoctorRouteImport.update({
@@ -269,6 +277,11 @@ const SpecialtiesSlugRoute = SpecialtiesSlugRouteImport.update({
   path: '/specialties/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffEnrollmentRoute = StaffEnrollmentRouteImport.update({
+  id: '/staff/enrollment',
+  path: '/staff/enrollment',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffReviewsRoute = StaffReviewsRouteImport.update({
   id: '/staff/reviews',
   path: '/staff/reviews',
@@ -287,6 +300,11 @@ const ApiDoctorBlocksRoute = ApiDoctorBlocksRouteImport.update({
 const ApiElevenlabsSignedUrlRoute = ApiElevenlabsSignedUrlRouteImport.update({
   id: '/api/elevenlabs/signed-url',
   path: '/api/elevenlabs/signed-url',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEnrollmentSendCodeRoute = ApiEnrollmentSendCodeRouteImport.update({
+  id: '/api/enrollment/send-code',
+  path: '/api/enrollment/send-code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiNotificationsSendGmailRoute =
@@ -346,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/doctor': typeof DoctorRouteWithChildren
+  '/enroll': typeof EnrollRoute
   '/find-a-doctor': typeof FindADoctorRoute
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
@@ -377,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/patient/updates': typeof PatientUpdatesRoute
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
+  '/staff/enrollment': typeof StaffEnrollmentRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin/': typeof AdminIndexRoute
   '/doctor/': typeof DoctorIndexRoute
@@ -385,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
+  '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
@@ -400,6 +421,7 @@ export interface FileRoutesByTo {
   '/book-appointment': typeof BookAppointmentRoute
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
+  '/enroll': typeof EnrollRoute
   '/find-a-doctor': typeof FindADoctorRoute
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
@@ -430,6 +452,7 @@ export interface FileRoutesByTo {
   '/patient/updates': typeof PatientUpdatesRoute
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
+  '/staff/enrollment': typeof StaffEnrollmentRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin': typeof AdminIndexRoute
   '/doctor': typeof DoctorIndexRoute
@@ -438,6 +461,7 @@ export interface FileRoutesByTo {
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
+  '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
@@ -456,6 +480,7 @@ export interface FileRoutesById {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/doctor': typeof DoctorRouteWithChildren
+  '/enroll': typeof EnrollRoute
   '/find-a-doctor': typeof FindADoctorRoute
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
@@ -487,6 +512,7 @@ export interface FileRoutesById {
   '/patient/updates': typeof PatientUpdatesRoute
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
+  '/staff/enrollment': typeof StaffEnrollmentRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin/': typeof AdminIndexRoute
   '/doctor/': typeof DoctorIndexRoute
@@ -495,6 +521,7 @@ export interface FileRoutesById {
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
+  '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
@@ -514,6 +541,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/doctor'
+    | '/enroll'
     | '/find-a-doctor'
     | '/for-patients'
     | '/for-physicians'
@@ -545,6 +573,7 @@ export interface FileRouteTypes {
     | '/patient/updates'
     | '/patient/video'
     | '/specialties/$slug'
+    | '/staff/enrollment'
     | '/staff/reviews'
     | '/admin/'
     | '/doctor/'
@@ -553,6 +582,7 @@ export interface FileRouteTypes {
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
+    | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
@@ -568,6 +598,7 @@ export interface FileRouteTypes {
     | '/book-appointment'
     | '/careers'
     | '/contact'
+    | '/enroll'
     | '/find-a-doctor'
     | '/for-patients'
     | '/for-physicians'
@@ -598,6 +629,7 @@ export interface FileRouteTypes {
     | '/patient/updates'
     | '/patient/video'
     | '/specialties/$slug'
+    | '/staff/enrollment'
     | '/staff/reviews'
     | '/admin'
     | '/doctor'
@@ -606,6 +638,7 @@ export interface FileRouteTypes {
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
+    | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
@@ -623,6 +656,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/doctor'
+    | '/enroll'
     | '/find-a-doctor'
     | '/for-patients'
     | '/for-physicians'
@@ -654,6 +688,7 @@ export interface FileRouteTypes {
     | '/patient/updates'
     | '/patient/video'
     | '/specialties/$slug'
+    | '/staff/enrollment'
     | '/staff/reviews'
     | '/admin/'
     | '/doctor/'
@@ -662,6 +697,7 @@ export interface FileRouteTypes {
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
+    | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
@@ -680,6 +716,7 @@ export interface RootRouteChildren {
   CareersRoute: typeof CareersRoute
   ContactRoute: typeof ContactRoute
   DoctorRoute: typeof DoctorRouteWithChildren
+  EnrollRoute: typeof EnrollRoute
   FindADoctorRoute: typeof FindADoctorRoute
   ForPatientsRoute: typeof ForPatientsRoute
   ForPhysiciansRoute: typeof ForPhysiciansRoute
@@ -689,11 +726,13 @@ export interface RootRouteChildren {
   ResourcesRoute: typeof ResourcesRoute
   ApiSlotsRoute: typeof ApiSlotsRoute
   SpecialtiesSlugRoute: typeof SpecialtiesSlugRoute
+  StaffEnrollmentRoute: typeof StaffEnrollmentRoute
   StaffReviewsRoute: typeof StaffReviewsRoute
   SpecialtiesIndexRoute: typeof SpecialtiesIndexRoute
   ApiDoctorAvailabilityRoute: typeof ApiDoctorAvailabilityRoute
   ApiDoctorBlocksRoute: typeof ApiDoctorBlocksRoute
   ApiElevenlabsSignedUrlRoute: typeof ApiElevenlabsSignedUrlRoute
+  ApiEnrollmentSendCodeRoute: typeof ApiEnrollmentSendCodeRoute
   ApiNotificationsSendGmailRoute: typeof ApiNotificationsSendGmailRoute
   ApiTwilioColdCallRoute: typeof ApiTwilioColdCallRoute
   ApiTwilioReminderJobRoute: typeof ApiTwilioReminderJobRoute
@@ -744,6 +783,13 @@ declare module '@tanstack/react-router' {
       path: '/doctor'
       fullPath: '/doctor'
       preLoaderRoute: typeof DoctorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enroll': {
+      id: '/enroll'
+      path: '/enroll'
+      fullPath: '/enroll'
+      preLoaderRoute: typeof EnrollRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/find-a-doctor': {
@@ -991,6 +1037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpecialtiesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff/enrollment': {
+      id: '/staff/enrollment'
+      path: '/staff/enrollment'
+      fullPath: '/staff/enrollment'
+      preLoaderRoute: typeof StaffEnrollmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff/reviews': {
       id: '/staff/reviews'
       path: '/staff/reviews'
@@ -1017,6 +1070,13 @@ declare module '@tanstack/react-router' {
       path: '/api/elevenlabs/signed-url'
       fullPath: '/api/elevenlabs/signed-url'
       preLoaderRoute: typeof ApiElevenlabsSignedUrlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/enrollment/send-code': {
+      id: '/api/enrollment/send-code'
+      path: '/api/enrollment/send-code'
+      fullPath: '/api/enrollment/send-code'
+      preLoaderRoute: typeof ApiEnrollmentSendCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/notifications/send-gmail': {
@@ -1187,6 +1247,7 @@ const rootRouteChildren: RootRouteChildren = {
   CareersRoute: CareersRoute,
   ContactRoute: ContactRoute,
   DoctorRoute: DoctorRouteWithChildren,
+  EnrollRoute: EnrollRoute,
   FindADoctorRoute: FindADoctorRoute,
   ForPatientsRoute: ForPatientsRoute,
   ForPhysiciansRoute: ForPhysiciansRoute,
@@ -1196,11 +1257,13 @@ const rootRouteChildren: RootRouteChildren = {
   ResourcesRoute: ResourcesRoute,
   ApiSlotsRoute: ApiSlotsRoute,
   SpecialtiesSlugRoute: SpecialtiesSlugRoute,
+  StaffEnrollmentRoute: StaffEnrollmentRoute,
   StaffReviewsRoute: StaffReviewsRoute,
   SpecialtiesIndexRoute: SpecialtiesIndexRoute,
   ApiDoctorAvailabilityRoute: ApiDoctorAvailabilityRoute,
   ApiDoctorBlocksRoute: ApiDoctorBlocksRoute,
   ApiElevenlabsSignedUrlRoute: ApiElevenlabsSignedUrlRoute,
+  ApiEnrollmentSendCodeRoute: ApiEnrollmentSendCodeRoute,
   ApiNotificationsSendGmailRoute: ApiNotificationsSendGmailRoute,
   ApiTwilioColdCallRoute: ApiTwilioColdCallRoute,
   ApiTwilioReminderJobRoute: ApiTwilioReminderJobRoute,

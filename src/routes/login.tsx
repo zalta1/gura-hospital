@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { signIn, profile, loading } = useAuth();
+  const { signIn, profile, patientId, loading } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,17 +20,16 @@ function LoginPage() {
 
   useEffect(() => {
     if (loading || !profile) return;
-    const dest = portalPath(profile.role);
+    const dest = portalPath(profile.role, patientId);
     void navigate({ to: dest });
-  }, [loading, profile, navigate]);
+  }, [loading, profile, patientId, navigate]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const p = await signIn(email.trim(), password);
-      await navigate({ to: portalPath(p.role) });
+      await signIn(email.trim(), password);
     } catch (err) {
       setError(
         err instanceof Error
@@ -55,10 +54,11 @@ function LoginPage() {
         </div>
         <form onSubmit={(e) => void onSubmit(e)} className="space-y-4 bg-card px-8 py-8">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Email or phone number</Label>
             <Input
               id="email"
-              type="email"
+              type="text"
+              placeholder="you@example.com or +254 7XX XXX XXX"
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -80,13 +80,16 @@ function LoginPage() {
           <Button type="submit" variant="gold" size="pillLg" className="w-full" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            Have a patient activation code? <Link to="/enroll" className="text-gold underline">Create your patient account</Link>
+          </p>
           {import.meta.env.DEV ? <div className="rounded-md bg-surface p-3 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">Local development accounts</p>
             <p className="mt-1">Admin: admin@gurahospital.demo / DemoGura2026!</p>
             <p>Staff: priya.nair@gura.example / gura-staff-demo</p>
             <p>Doctors: doctor@gura.example or doctor2@gura.example / gura-demo-2026</p>
             <p>Patient demo: amina.wanjiru@patient.example / GuraPatient2026!</p>
-            <p className="mt-2">These local-only accounts are for development. Patient registration and SMS code enrollment will be added in a later step.</p>
+            <p className="mt-2">These local-only accounts are for development. Patient accounts are activated with a one-time code issued by hospital staff.</p>
           </div> : null}
         </form>
       </div>
@@ -94,9 +97,9 @@ function LoginPage() {
   );
 }
 
-function portalPath(role: string): "/admin" | "/doctor" | "/patient" | "/staff/reviews" {
+function portalPath(role: string, patientId: string | null): "/admin" | "/doctor" | "/patient" | "/staff/reviews" | "/enroll" {
   if (role === "admin") return "/admin";
   if (role === "staff") return "/staff/reviews";
   if (role === "doctor") return "/doctor";
-  return "/patient";
+  return patientId ? "/patient" : "/enroll";
 }

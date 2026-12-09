@@ -9,6 +9,7 @@ import {
   Receipt,
   Users,
   CalendarDays,
+  UserPlus,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { requirePortalRoles } from "@/lib/portal/portal-guard";
@@ -26,6 +27,7 @@ const adminNav = [
 ];
 
 const demoAccountsNav = { to: "/admin/demo-accounts", label: "Demo accounts", icon: KeyRound };
+const enrollmentNav = { to: "/staff/enrollment", label: "Patient enrollment", icon: UserPlus };
 
 export const Route = createFileRoute("/admin")({
   beforeLoad: () => requirePortalRoles(["admin"]),
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const { profile, loading } = useAuth();
-  const navItems = profile?.role === "admin" ? [...adminNav, demoAccountsNav] : adminNav;
+  const navItems = profile?.role === "admin" ? [...adminNav, enrollmentNav, demoAccountsNav] : adminNav;
   return (
     <PortalShell title="Admin Dashboard" navItems={navItems}>
       {!loading && !profile ? (

@@ -32,7 +32,7 @@ The CLI prints the local anon key. Copy `.env.local.example` to `.env.local`, th
 Copy-Item .env.local.example .env.local
 ```
 
-`.env.local` is ignored by Git. Use only the local publishable/anon key in the browser; never put a service-role or secret key in a `VITE_` variable. Public self-signup is disabled in this setup until the patient enrollment flow is built.
+`.env.local` is ignored by Git. Use only the local publishable/anon key in the browser; never put a service-role or secret key in a `VITE_` variable. Local self-signup is enabled for patient enrollment. New accounts start with the patient role and cannot read patient records until a valid one-time code links the account to a chart.
 
 ## Stop the database
 
@@ -53,6 +53,17 @@ npx supabase db reset
 The seed has local-only admin, staff, doctor, and one synthetic patient demonstration account, the unchanged doctor rows, and 20 synthetic Kenyan patient identities adapted from the Xtension Labs Care Connect seed. Kenyan phone values are deterministic demo values. Amina Wanjiru's account is linked to the first synthetic patient chart so the patient portal can be previewed. Patient addresses, real email addresses, clinical history, billing, and reports are not seeded. General patient self-registration and staff-issued enrollment codes are still disabled until the enrollment flow is implemented.
 
 All four portals use Supabase Auth. After sign-in, the account role routes to `/admin`, `/staff/reviews`, `/doctor`, or `/patient`; route guards and database row-level security enforce access.
+
+### Patient portal enrollment (local simulator)
+
+1. Sign in as a local admin or staff user and open **Patient enrollment** (admin sidebar or staff review page).
+2. Select an unlinked synthetic patient record, enter the Kenyan mobile number and national ID, then issue the code. Creating a replacement invalidates the earlier code; codes expire after 24 hours.
+3. With `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` set in the server-side `.env`, the system sends the code to the verified patient phone. Without those credentials, the local simulator shows the code and explicitly does not send an SMS. WhatsApp, phone call, Chrome, and Gmail remain local previews.
+4. Open `http://localhost:3001/enroll` and create the patient's account with the activation code, the same phone number, and the same national ID. Email is optional; when left blank, the patient signs in with the phone number and password. If the account already exists, sign in with its email or phone and return to the enrollment page to link it.
+
+For a local patient-flow demo, keep the staff enrollment page open, select the **SMS** tab, and copy the code from the card. The SMS tab shows the exact message text; the other tabs preview WhatsApp, a call script, a Chrome notification, and Gmail. No separate phone simulator window is needed. Since this checkout has no Twilio credentials, deliver the code to the test patient by copying it into `/enroll`. Open `/enroll` in a private browser window or sign the staff account out first, then use the same phone and ID entered on the staff page.
+
+The activation code is stored as a SHA-256 hash. The national ID is stored separately as a salted bcrypt hash and is never returned by database queries. Issuance and activation are recorded in `audit_log`. Do not use real patient contact details or ID numbers in local demonstrations.
 
 | Role | Local email | Local password |
 | --- | --- | --- |

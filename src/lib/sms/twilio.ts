@@ -37,14 +37,28 @@ export async function sendTwilioSms(options?: {
   /** Override body; defaults to TWILIO_SMS_BODY or sms_appointment_reminders */
   body?: string;
 }): Promise<TwilioSendResult> {
-  const accountSid = requireEnv("TWILIO_ACCOUNT_SID");
-  const authToken = requireEnv("TWILIO_AUTH_TOKEN");
-  const from = requireEnv("TWILIO_FROM_NUMBER");
   const to = requireEnv("TWILIO_TEST_TO");
   const body =
     options?.body?.trim() ||
     process.env["TWILIO_SMS_BODY"]?.trim() ||
     "sms_appointment_reminders";
+  return sendTwilioMessage(to, body);
+}
+
+/** Sends a patient enrollment code only to the verified phone from the patient chart. */
+export async function sendTwilioActivationSms(to: string, body: string): Promise<TwilioSendResult> {
+  const destination = to.trim();
+  if (!/^\+254[17]\d{8}$/.test(destination)) {
+    throw new TwilioSmsError("The patient phone number is not a valid Kenyan mobile number.", 400);
+  }
+  return sendTwilioMessage(destination, body.trim());
+}
+
+async function sendTwilioMessage(to: string, body: string): Promise<TwilioSendResult> {
+  const accountSid = requireEnv("TWILIO_ACCOUNT_SID");
+  const authToken = requireEnv("TWILIO_AUTH_TOKEN");
+  const from = requireEnv("TWILIO_FROM_NUMBER");
+  if (!body) throw new TwilioSmsError("SMS message body cannot be empty.", 400);
 
   const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
   const credentials = Buffer.from(`${accountSid}:${authToken}`).toString("base64");

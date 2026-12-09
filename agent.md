@@ -11,13 +11,28 @@
 - Fixed the Supabase TypeScript definitions to preserve compatibility with existing app queries, and corrected several type and runtime configuration issues.
 - Set the frontend development server to port 3001 to avoid a local port conflict. Verified the login page returns HTTP 200 and TypeScript checking completes successfully.
 
+## Work completed on 9 December 2026
+
+- Added one-time patient enrollment codes. Supabase stores only a SHA-256 hash, codes expire after 24 hours, replacements invalidate earlier codes, and issue/claim actions are written to the audit log.
+- Added a staff/admin enrollment screen to select an unlinked patient and issue a code.
+- Added a local communication preview for SMS, WhatsApp, phone calls, Chrome, and Gmail. It does not contact external services.
+- Added patient account activation at `/enroll`; the activation RPC links the signed-in patient account to the intended record. New patient accounts remain unlinked and cannot read patient records until they claim a valid code.
+- Added phone and national-ID checks to enrollment. Hospital staff set the Kenyan mobile number and ID when issuing a code; patients must enter the same details when activating. The ID is stored separately as a salted bcrypt hash and is not readable through the patient API.
+- Made email optional for patient activation. When omitted, Supabase uses the verified Kenyan phone as the patient's sign-in identifier; the login form accepts either email or phone.
+- Configured the local Supabase Auth phone provider with placeholder credentials and confirmations disabled. Verified a phone-only patient can activate and later sign in by phone/password; no phone OTP is sent by Supabase in this local flow.
+- Added server-side Twilio delivery to the verified chart phone when SMS credentials are configured. The current development environment has no Twilio credentials, so it uses the local simulator and displays the code without sending an SMS.
+- Enabled signup in the isolated local Supabase config and updated the Kenyan local setup guide.
+- Applied both enrollment migrations to local Supabase without resetting the database. End-to-end API and headless-browser checks passed for staff/admin sign-in, code issuance, phone/ID mismatch rejection, matching-detail activation, presence of all five channel tabs, patient signup and portal redirect, RLS isolation, single-use enforcement, and role restrictions.
+- TypeScript check passed. The production build remains unverified because Vite/Nitro need temporary build directories; the development server is running at `http://localhost:3001` for manual review.
+- Fixed the patient portal's chart loading for newly activated accounts. The portal previously built a snapshot only for the original Amina Wanjiru demo patient, so other linked patient IDs signed in successfully but received “No chart is available for this session.” It now builds a patient-scoped synthetic profile and loads that patient's shared appointments without exposing Amina's demo chart. TypeScript checking passed, `git diff --check` passed, and `/patient` returned HTTP 200 locally. New patients can have empty clinical sections until data is added to their chart.
+
 ## Decisions and constraints to preserve
 
 - Keep this work on the `african-version` branch; do not rewrite published history.
 - Use local Supabase for development first and plan self-hosted Supabase for production later.
 - Keep the current doctor details unchanged. Use the 20 synthetic Kenyan patient records for development; do not restore the previous demo patient dataset.
 - Keep one application with role-specific screens and enforce role access in both the app and database policies.
-- Patient signup is intended to support both staff-created enrollment and patient self-service. A unique enrollment code will be delivered by SMS; real SMS integration is unavailable during development.
+- Patient signup supports staff-issued enrollment codes and patient self-service activation. Real SMS integration is unavailable; use only the local channel previews during development.
 - Defer encryption of lab results and doctors' diagnosis notes until the user explicitly asks to work on that step.
 - Lab, imaging, and pharmacy portals are future additions after the existing admin, doctor, staff, and patient portals are working.
 - Local demo credentials and seeded data are for development only; never use them in production.
@@ -26,9 +41,8 @@
 
 ### Step 2: Patient enrollment and communication simulator
 
-- Design and implement staff-issued and patient self-service enrollment flows.
-- Generate a unique, expiring enrollment code linked to the intended patient record; require that code when activating a patient portal account.
-- Build the development phone simulator for SMS, phone calls, Chrome/WhatsApp, and Gmail-style communication previews so the flows can be exercised without external API credentials.
+- Test code expiry and replacement manually in the running local app; the issue/claim flow and one-time protection are already verified end to end.
+- Configure Twilio credentials server-side and verify real SMS delivery to an approved test phone. Phone calls, Chrome/WhatsApp, and Gmail remain local previews.
 - Later replace simulator adapters with real SMS/communication providers without changing the patient enrollment workflow.
 
 ### Step 3: Complete and verify the existing portals
