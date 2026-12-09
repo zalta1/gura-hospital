@@ -26,6 +26,14 @@
 - TypeScript check passed. The production build remains unverified because Vite/Nitro need temporary build directories; the development server is running at `http://localhost:3001` for manual review.
 - Fixed the patient portal's chart loading for newly activated accounts. The portal previously built a snapshot only for the original Amina Wanjiru demo patient, so other linked patient IDs signed in successfully but received “No chart is available for this session.” It now builds a patient-scoped synthetic profile and loads that patient's shared appointments without exposing Amina's demo chart. TypeScript checking passed, `git diff --check` passed, and `/patient` returned HTTP 200 locally. New patients can have empty clinical sections until data is added to their chart.
 
+## Work completed on 10 December 2026
+
+- Added the Phone Simulator as a separate Vite + React + TypeScript + Tailwind app in `phone-simulator/` (port 3002; `npm run sim:install`, `npm run sim:dev`). It shows a realistic phone with lock screen, home screen, heads-up banners, gestures, light/dark mode, and five apps: Phone, Messages, WhatsApp, Gmail, and Chrome with an internal portal router.
+- The lock-screen login signs in a real activated patient against local Supabase (public key only, separate session storage) and personalises messages. A demo patient option works without Supabase.
+- Messages come through a swappable `MessageTransport`: the scripted scenario engine (default), the admin bridge, and an unused real-API transport (`VITE_SIM_TRANSPORT=api`). Scenario flows follow the vault's Scenario 1 (one ticket, KES, no cash). They are labelled by scope: only the ticket SMS, the "about to be called" SMS, and the 1-hour reminder are agreed SMS; the rest are demo content.
+- Replaced the text-only preview on `/staff/enrollment` with the embedded live phone plus a "Send to" channel selector. Issued simulator codes are delivered to the phone in the chosen channel and re-broadcast to open simulator tabs in the same browser. Falls back to the text preview when the simulator is not running. No database or enrollment-logic changes.
+- Verified with headless Chrome: patient sign-in, every app, SMS reply branching, reschedule and payment pages, call keypad branching, lock-screen notifications, dark mode, mobile drawer, and admin code delivery (embedded phone, full tab, re-send by call). TypeScript checks and the simulator build pass.
+
 ## Decisions and constraints to preserve
 
 - Keep this work on the `african-version` branch; do not rewrite published history.

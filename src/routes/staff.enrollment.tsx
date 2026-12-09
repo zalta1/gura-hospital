@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/portal/auth";
 import { issuePatientEnrollmentCode } from "@/lib/portal/enrollment";
 import { requirePortalRoles } from "@/lib/portal/portal-guard";
 import { supabase } from "@/integrations/supabase/client";
+import { PhoneSimulatorPreview } from "@/components/portal/PhoneSimulatorPreview";
+import { phoneSimulatorUrl, type SimulatorChannel } from "@/lib/phone-simulator";
 
 export const Route = createFileRoute("/staff/enrollment")({
   beforeLoad: () => requirePortalRoles(["admin", "staff"]),
@@ -17,6 +19,13 @@ export const Route = createFileRoute("/staff/enrollment")({
 type Patient = { id: string; full_name: string; phone: string | null; email: string | null; profile_id: string | null };
 type Channel = "SMS" | "WhatsApp" | "Phone call" | "Chrome" | "Gmail";
 const channels: Channel[] = ["SMS", "WhatsApp", "Phone call", "Chrome", "Gmail"];
+const simulatorChannel: Record<Channel, SimulatorChannel> = {
+  SMS: "sms",
+  WhatsApp: "whatsapp",
+  "Phone call": "call",
+  Chrome: "browser",
+  Gmail: "email",
+};
 
 function PatientEnrollment() {
   const { profile } = useAuth();
@@ -30,6 +39,7 @@ function PatientEnrollment() {
   const [phone, setPhone] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [channel, setChannel] = useState<Channel>("SMS");
+  const [deliveryId, setDeliveryId] = useState(0);
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +90,7 @@ function PatientEnrollment() {
       setDestination(issued.destination);
       setDeliveryStatus(issued.status ?? "");
       setNationalId("");
+      if (issued.delivery === "simulator" && issued.code) setDeliveryId((id) => id + 1);
     } catch (issueError) {
       setError(issueError instanceof Error ? issueError.message : "Could not issue an enrollment code.");
     } finally {
@@ -89,6 +100,17 @@ function PatientEnrollment() {
 
   const portalUrl = typeof window === "undefined" ? "http://localhost:3001/enroll" : `${window.location.origin}/enroll`;
   const recipient = channel === "Gmail" ? patient?.email || "Patient email not recorded" : phone || patient?.phone || "Patient phone not recorded";
+  const simulatorOwner = useMemo(
+    () => (patient ? { fullName: patient.full_name, phone: phone || patient.phone || "", email: patient.email } : null),
+    [patient, phone],
+  );
+  const simulatorDelivery = useMemo(
+    () =>
+      delivery === "simulator" && code && patient
+        ? { patientName: patient.full_name, phone: phone || patient.phone || "", email: patient.email, code, expiresAt, portalUrl }
+        : null,
+    [delivery, code, patient, phone, expiresAt, portalUrl],
+  );
   const message = `Hello ${patient?.full_name ?? ""}, activate your Gura Hospital patient portal at ${portalUrl}. Your one-time code is ${code}. It expires ${expiresAt ? new Date(expiresAt).toLocaleString() : "in 24 hours"}.`;
 
   return (
@@ -135,12 +157,27 @@ function PatientEnrollment() {
         </div> : null}
       </section>
 
-      {delivery === "simulator" && code ? <section className="rounded-lg border border-border bg-card p-5 shadow-card">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Simulator channel">
+      {patient ? <section className="rounded-lg border border-border bg-card p-5 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">Send to</p>
+            <p className="text-xs text-muted-foreground">Choose where the patient receives the activation message. The phone below shows that app.</p>
+          </div>
+          <a href={phoneSimulatorUrl()} target="_blank" rel="noreferrer" className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-primary hover:bg-surface">Open full simulator</a>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Simulator channel">
           {channels.map((item) => <button key={item} type="button" role="tab" aria-selected={channel === item} onClick={() => setChannel(item)}
             className={`rounded-full border px-3 py-1.5 text-sm ${channel === item ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground"}`}>{item}</button>)}
         </div>
-        <div className="mt-5 rounded-lg border border-border bg-surface p-5">
+        <p className="mt-3 text-sm text-muted-foreground">To: {recipient}</p>
+        <div className="mt-4">
+          <PhoneSimulatorPreview
+            channel={simulatorChannel[channel]}
+            owner={simulatorOwner}
+            delivery={simulatorDelivery}
+            deliveryId={deliveryId}
+            fallback={code && delivery === "simulator" ? <>
+        <div className="rounded-lg border border-border bg-surface p-5">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">{channel} · local preview</p>
           <p className="mt-2 text-sm text-muted-foreground">To: {recipient}</p>
           {channel === "Gmail" ? <>
@@ -151,7 +188,13 @@ function PatientEnrollment() {
             <p className="mt-2 text-sm leading-6">“Hello, this is Gura Hospital calling. Your patient portal activation code is {code.split("").join(" ")}. It expires in 24 hours. Please visit {portalUrl} to activate your account.”</p>
           </> : <p className="mt-4 text-sm leading-6">{message}</p>}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Simulator only. Nothing is sent, called, or opened in an external service.</p>
+            </> : <p className="text-sm text-muted-foreground">Issue a code to preview the message.</p>}
+          />
+        </div>
+        {simulatorDelivery ? <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => setDeliveryId((id) => id + 1)}>Send code again via {channel}</Button>
+          <p className="text-xs text-muted-foreground">Simulator only. Nothing is sent, called, or opened in an external service.</p>
+        </div> : null}
       </section> : null}
       <p className="text-xs text-muted-foreground">Issued by {profile?.full_name ?? "staff"}. Use synthetic records for local demonstrations.</p>
     </div>
