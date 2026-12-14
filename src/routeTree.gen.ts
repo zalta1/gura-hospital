@@ -31,6 +31,7 @@ import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 import { Route as AdminDemoAccountsRouteImport } from './routes/admin.demo-accounts'
 import { Route as AdminEscalationsRouteImport } from './routes/admin.escalations'
 import { Route as AdminInventoryRouteImport } from './routes/admin.inventory'
+import { Route as AdminPatientsRouteImport } from './routes/admin.patients'
 import { Route as AdminStaffRouteImport } from './routes/admin.staff'
 import { Route as ApiSlotsRouteImport } from './routes/api.slots'
 import { Route as DoctorIndexRouteImport } from './routes/doctor.index'
@@ -53,6 +54,7 @@ import { Route as SpecialtiesIndexRouteImport } from './routes/specialties.index
 import { Route as SpecialtiesSlugRouteImport } from './routes/specialties.$slug'
 import { Route as StaffEnrollmentRouteImport } from './routes/staff.enrollment'
 import { Route as StaffReviewsRouteImport } from './routes/staff.reviews'
+import { Route as ApiAdminPatientsRouteImport } from './routes/api.admin.patients'
 import { Route as ApiDoctorAvailabilityRouteImport } from './routes/api.doctor.availability'
 import { Route as ApiDoctorBlocksRouteImport } from './routes/api.doctor.blocks'
 import { Route as ApiElevenlabsSignedUrlRouteImport } from './routes/api.elevenlabs.signed-url'
@@ -177,6 +179,11 @@ const AdminInventoryRoute = AdminInventoryRouteImport.update({
   path: '/inventory',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPatientsRoute = AdminPatientsRouteImport.update({
+  id: '/patients',
+  path: '/patients',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminStaffRoute = AdminStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -287,6 +294,11 @@ const StaffReviewsRoute = StaffReviewsRouteImport.update({
   path: '/staff/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminPatientsRoute = ApiAdminPatientsRouteImport.update({
+  id: '/api/admin/patients',
+  path: '/api/admin/patients',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDoctorAvailabilityRoute = ApiDoctorAvailabilityRouteImport.update({
   id: '/api/doctor/availability',
   path: '/api/doctor/availability',
@@ -379,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -402,6 +415,7 @@ export interface FileRoutesByFullPath {
   '/doctor/': typeof DoctorIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
+  '/api/admin/patients': typeof ApiAdminPatientsRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -435,6 +449,7 @@ export interface FileRoutesByTo {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -458,6 +473,7 @@ export interface FileRoutesByTo {
   '/doctor': typeof DoctorIndexRoute
   '/patient': typeof PatientIndexRoute
   '/specialties': typeof SpecialtiesIndexRoute
+  '/api/admin/patients': typeof ApiAdminPatientsRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -495,6 +511,7 @@ export interface FileRoutesById {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
@@ -518,6 +535,7 @@ export interface FileRoutesById {
   '/doctor/': typeof DoctorIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
+  '/api/admin/patients': typeof ApiAdminPatientsRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
@@ -556,6 +574,7 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -579,6 +598,7 @@ export interface FileRouteTypes {
     | '/doctor/'
     | '/patient/'
     | '/specialties/'
+    | '/api/admin/patients'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -612,6 +632,7 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -635,6 +656,7 @@ export interface FileRouteTypes {
     | '/doctor'
     | '/patient'
     | '/specialties'
+    | '/api/admin/patients'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -671,6 +693,7 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
@@ -694,6 +717,7 @@ export interface FileRouteTypes {
     | '/doctor/'
     | '/patient/'
     | '/specialties/'
+    | '/api/admin/patients'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
@@ -729,6 +753,7 @@ export interface RootRouteChildren {
   StaffEnrollmentRoute: typeof StaffEnrollmentRoute
   StaffReviewsRoute: typeof StaffReviewsRoute
   SpecialtiesIndexRoute: typeof SpecialtiesIndexRoute
+  ApiAdminPatientsRoute: typeof ApiAdminPatientsRoute
   ApiDoctorAvailabilityRoute: typeof ApiDoctorAvailabilityRoute
   ApiDoctorBlocksRoute: typeof ApiDoctorBlocksRoute
   ApiElevenlabsSignedUrlRoute: typeof ApiElevenlabsSignedUrlRoute
@@ -897,6 +922,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInventoryRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/patients': {
+      id: '/admin/patients'
+      path: '/patients'
+      fullPath: '/admin/patients'
+      preLoaderRoute: typeof AdminPatientsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/staff': {
       id: '/admin/staff'
       path: '/staff'
@@ -1051,6 +1083,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/patients': {
+      id: '/api/admin/patients'
+      path: '/api/admin/patients'
+      fullPath: '/api/admin/patients'
+      preLoaderRoute: typeof ApiAdminPatientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/doctor/availability': {
       id: '/api/doctor/availability'
       path: '/api/doctor/availability'
@@ -1153,6 +1192,7 @@ interface AdminRouteChildren {
   AdminDemoAccountsRoute: typeof AdminDemoAccountsRoute
   AdminEscalationsRoute: typeof AdminEscalationsRoute
   AdminInventoryRoute: typeof AdminInventoryRoute
+  AdminPatientsRoute: typeof AdminPatientsRoute
   AdminStaffRoute: typeof AdminStaffRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -1165,6 +1205,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDemoAccountsRoute: AdminDemoAccountsRoute,
   AdminEscalationsRoute: AdminEscalationsRoute,
   AdminInventoryRoute: AdminInventoryRoute,
+  AdminPatientsRoute: AdminPatientsRoute,
   AdminStaffRoute: AdminStaffRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -1260,6 +1301,7 @@ const rootRouteChildren: RootRouteChildren = {
   StaffEnrollmentRoute: StaffEnrollmentRoute,
   StaffReviewsRoute: StaffReviewsRoute,
   SpecialtiesIndexRoute: SpecialtiesIndexRoute,
+  ApiAdminPatientsRoute: ApiAdminPatientsRoute,
   ApiDoctorAvailabilityRoute: ApiDoctorAvailabilityRoute,
   ApiDoctorBlocksRoute: ApiDoctorBlocksRoute,
   ApiElevenlabsSignedUrlRoute: ApiElevenlabsSignedUrlRoute,

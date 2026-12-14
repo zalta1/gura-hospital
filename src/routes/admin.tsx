@@ -8,6 +8,7 @@ import {
   Package,
   Receipt,
   Users,
+  UserRound,
   CalendarDays,
   UserPlus,
 } from "lucide-react";
@@ -20,6 +21,7 @@ const adminNav = [
   { to: "/admin/appointments", label: "Appointments", icon: CalendarDays },
   { to: "/admin/ai-activity", label: "AI Activity", icon: Activity },
   { to: "/admin/escalations", label: "Escalation Queue", icon: AlertTriangle },
+  { to: "/admin/patients", label: "Registered patients", icon: UserRound },
   { to: "/admin/staff", label: "Staff & Scheduling", icon: Users },
   { to: "/admin/billing", label: "Billing", icon: Receipt },
   { to: "/admin/inventory", label: "Inventory", icon: Package },

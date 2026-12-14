@@ -34,6 +34,14 @@
 - Replaced the text-only preview on `/staff/enrollment` with the embedded live phone plus a "Send to" channel selector. Issued simulator codes are delivered to the phone in the chosen channel and re-broadcast to open simulator tabs in the same browser. Falls back to the text preview when the simulator is not running. No database or enrollment-logic changes.
 - Verified with headless Chrome: patient sign-in, every app, SMS reply branching, reschedule and payment pages, call keypad branching, lock-screen notifications, dark mode, mobile drawer, and admin code delivery (embedded phone, full tab, re-send by call). TypeScript checks and the simulator build pass.
 
+## Work completed on 15 December 2026
+
+- Added an admin **Registered patients** page at `/admin/patients` (menu item "Registered patients"). A patient counts as registered when `patients.profile_id` links them to a sign-in account. Of the 20 seeded patients, 4 are registered locally: Amina Wanjiru, Baraka Otieno, Fatuma Juma and Grace Wanjiku. The page shows "N of 20 patients registered", with search by name, phone or email.
+- Added **Remove profile** with a confirmation dialog. It deletes only the patient's sign-in account (auth user and profile) through the admin-only server route `DELETE /api/admin/patients?id=<patientId>`. The existing `patients.profile_id ... on delete set null` foreign key keeps the patient record, appointments and clinical history. The patient goes back to unregistered and staff can issue a new enrollment code. Each removal writes `patient.account.remove` to the audit log.
+- The route checks the caller's Supabase session and requires `profiles.role = 'admin'`. It refuses unknown patients, unregistered patients and records linked to non-patient accounts. No schema, migration or RLS changes were made.
+- The server route needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in a git-ignored `.env`. `vite.config.ts` loads only `.env` into `process.env`; `.env.local` holds only the `VITE_` values. Values come from `npx supabase status -o env`. Restart the dev server after changing them.
+- Verified against local Supabase: the admin query returns exactly the 4 registered patients, and the route rejects requests with no token, unknown patients and unregistered patients. TypeScript and lint pass. An actual removal was not exercised, to keep the 4 local accounts.
+
 ## Decisions and constraints to preserve
 
 - Keep this work on the `african-version` branch; do not rewrite published history.

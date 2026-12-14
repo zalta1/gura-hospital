@@ -547,6 +547,52 @@ export async function fetchStaff() {
   return (data ?? []) as Staff[];
 }
 
+export type RegisteredPatient = Patient & {
+  account: { email: string | null; full_name: string; registered_at: string } | null;
+};
+
+/** Patients linked to a sign-in account (patients.profile_id), plus the total patient count. */
+export async function fetchRegisteredPatients(): Promise<{ registered: RegisteredPatient[]; totalPatients: number }> {
+  const [linked, total] = await Promise.all([
+    supabase.from("patients").select("*").not("profile_id", "is", null).order("full_name"),
+    supabase.from("patients").select("id", { count: "exact", head: true }),
+  ]);
+  throwIf(linked.error);
+  const patients = (linked.data ?? []) as unknown as Patient[];
+  const ids = patients.map((p) => p.profile_id).filter((id): id is string => Boolean(id));
+  const accounts = new Map<string, { email: string | null; full_name: string; created_at: string }>();
+  if (ids.length > 0) {
+    const { data, error } = await supabase.from("profiles").select("id, email, full_name, created_at").in("id", ids);
+    throwIf(error);
+    for (const row of (data ?? []) as Array<{ id: string; email: string | null; full_name: string; created_at: string }>) {
+      accounts.set(row.id, row);
+    }
+  }
+  return {
+    totalPatients: total.count ?? patients.length,
+    registered: patients.map((p) => {
+      const a = p.profile_id ? accounts.get(p.profile_id) : undefined;
+      return { ...p, account: a ? { email: a.email, full_name: a.full_name, registered_at: a.created_at } : null };
+    }),
+  };
+}
+
+/**
+ * Admin-only. Deletes the patient's sign-in account on the server (/api/admin/patients). The patient
+ * record and clinical history are kept; the patient just becomes unregistered.
+ */
+export async function removeRegisteredPatient(patientId: string) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Sign in as an administrator.");
+  const response = await fetch(`/api/admin/patients?id=${encodeURIComponent(patientId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+  if (!response.ok || !body.ok) throw new Error(body.error ?? "Could not remove this patient profile.");
+}
+
 export async function fetchDoctors() {
   if (isLocalPortalDemo()) return local.fetchDoctors();
   const portal = await supabase.from("doctors").select("*").order("name");
