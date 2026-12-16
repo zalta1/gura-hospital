@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/portal/auth";
 import { issuePatientEnrollmentCode } from "@/lib/portal/enrollment";
+import { issueVisitCheckoutCode } from "@/lib/payments/checkout";
 import { requirePortalRoles } from "@/lib/portal/portal-guard";
 import { supabase } from "@/integrations/supabase/client";
 import { PhoneSimulatorPreview } from "@/components/portal/PhoneSimulatorPreview";
@@ -43,6 +44,12 @@ function PatientEnrollment() {
   const [loading, setLoading] = useState(true);
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<Patient[]>([]);
+  const [registeredId, setRegisteredId] = useState("");
+  const [visitCode, setVisitCode] = useState("");
+  const [visitExpires, setVisitExpires] = useState("");
+  const [visitError, setVisitError] = useState<string | null>(null);
+  const [issuingVisit, setIssuingVisit] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,9 +59,13 @@ function PatientEnrollment() {
         if (!active) return;
         if (queryError) setError(queryError.message);
         else {
-          const available = (data ?? []).filter((row) => !row.profile_id) as Patient[];
+          const rows = (data ?? []) as Patient[];
+          const available = rows.filter((row) => !row.profile_id);
+          const signedUp = rows.filter((row) => row.profile_id);
           setPatients(available);
           setPatientId(available[0]?.id ?? "");
+          setRegistered(signedUp);
+          setRegisteredId(signedUp[0]?.id ?? "");
         }
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Could not load patient records.");
@@ -196,6 +207,70 @@ function PatientEnrollment() {
           <p className="text-xs text-muted-foreground">Simulator only. Nothing is sent, called, or opened in an external service.</p>
         </div> : null}
       </section> : null}
+      <section className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-card">
+        <div>
+          <h3 className="font-display text-xl text-primary">Visit checkout code</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            For a patient who has already signed up. They can use this one-time code instead of a password to pay for a visit. The phone simulator does not register new patients.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="registered-patient">Registered patient</Label>
+          <select
+            id="registered-patient"
+            value={registeredId}
+            onChange={(event) => {
+              setRegisteredId(event.target.value);
+              setVisitCode("");
+            }}
+            disabled={registered.length === 0 || issuingVisit}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          >
+            {registered.length === 0 ? (
+              <option value="">No registered patients</option>
+            ) : (
+              registered.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.full_name}
+                  {row.phone ? ` · ${row.phone}` : ""}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+        <Button
+          type="button"
+          variant="outlineNavy"
+          disabled={!registeredId || issuingVisit}
+          onClick={() => {
+            setVisitError(null);
+            setIssuingVisit(true);
+            void issueVisitCheckoutCode(registeredId)
+              .then((issued) => {
+                setVisitCode(issued.code);
+                setVisitExpires(issued.expiresAt);
+              })
+              .catch((issueError: unknown) => {
+                setVisitError(issueError instanceof Error ? issueError.message : "Could not issue a visit code.");
+              })
+              .finally(() => setIssuingVisit(false));
+          }}
+        >
+          {issuingVisit ? "Issuing…" : "Issue visit code"}
+        </Button>
+        {visitError ? <p className="text-sm text-destructive">{visitError}</p> : null}
+        {visitCode ? (
+          <div className="rounded-md border border-gold/50 bg-surface p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              One-time visit code · expires {new Date(visitExpires).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })}
+            </p>
+            <p className="mt-2 font-mono text-2xl font-bold tracking-[0.18em] text-primary">{visitCode}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              The patient enters this with their phone number and national ID on Pay for a visit. It is not sent to a phone unless SMS is configured.
+            </p>
+          </div>
+        ) : null}
+      </section>
       <p className="text-xs text-muted-foreground">Issued by {profile?.full_name ?? "staff"}. Use synthetic records for local demonstrations.</p>
     </div>
   );

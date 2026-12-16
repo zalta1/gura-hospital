@@ -37,12 +37,11 @@ export async function writeAudit(
   detail?: string,
 ) {
   if (isLocalPortalDemo()) return local.writeAudit(action, target_table, target_id, detail);
-  const row: Database["public"]["Tables"]["audit_log"]["Insert"] = { action };
-  if (target_table) row.target_table = target_table;
-  if (target_id) row.target_id = target_id;
-  if (detail) row.detail = detail;
-  const { error } = await supabase.from("audit_log").insert(row);
-  throwIf(error);
+  // The database records the actor from the session. The browser cannot insert audit rows.
+  void action;
+  void target_table;
+  void target_id;
+  void detail;
 }
 
 export type OverviewStats = {

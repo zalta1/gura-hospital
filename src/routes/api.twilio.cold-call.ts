@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeOutboundApiRequest } from "@/lib/api-auth";
+import { authorizeHospitalMessaging } from "@/lib/api-auth";
 import { placeTwilioColdCall, TwilioVoiceError } from "@/lib/twilio/cold-call";
 
 async function coldCallPost({ request }: { request: Request }) {
-  const auth = authorizeOutboundApiRequest(request);
+  const auth = await authorizeHospitalMessaging(request);
   if (!auth.authorized) {
     return Response.json({ ok: false, error: auth.reason || "Unauthorized" }, { status: 401 });
   }

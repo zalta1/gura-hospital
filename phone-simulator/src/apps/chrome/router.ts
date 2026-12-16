@@ -14,6 +14,7 @@ export type PageKey =
   | "doc"
   | "rate"
   | "balance"
+  | "visit-pay"
   | "notfound";
 
 export interface ParsedUrl {
@@ -29,6 +30,7 @@ export interface ParsedUrl {
 const ROUTES: { pattern: RegExp; page: PageKey }[] = [
   { pattern: /^\/?$/, page: "home" },
   { pattern: /^\/enroll\/?$/, page: "enroll" },
+  { pattern: /^\/pay-visit\/?$/, page: "visit-pay" },
   { pattern: /^\/ticket\/([\w-]+)\/?$/, page: "ticket" },
   { pattern: /^\/reschedule\/([\w-]+)\/?$/, page: "reschedule" },
   { pattern: /^\/pay\/([\w-]+)\/?$/, page: "pay" },
@@ -75,7 +77,7 @@ export function parseUrl(href: string): ParsedUrl {
   const onPortal = url.host === GURA.portalHost;
   for (const route of ROUTES) {
     const match = route.pattern.exec(url.pathname);
-    if (match && (onPortal || route.page === "enroll")) return { ...base, page: route.page, param: match[1] ?? null };
+    if (match && (onPortal || route.page === "enroll" || route.page === "visit-pay")) return { ...base, page: route.page, param: match[1] ?? null };
   }
   return { ...base, page: "notfound", param: null };
 }
@@ -84,6 +86,7 @@ const TITLES: Record<PageKey, string> = {
   newtab: "New tab",
   home: "Gura patient portal",
   enroll: "Activate your patient portal",
+  "visit-pay": "Pay for a visit",
   ticket: "Your visit ticket",
   reschedule: "Reschedule your visit",
   pay: "Secure payment",
@@ -101,6 +104,7 @@ export function describeUrl(href: string): { title: string; description: string;
   if (parsed.page === "notfound" || parsed.page === "newtab") return null;
   const descriptions: Partial<Record<PageKey, string>> = {
     enroll: "Enter your phone number, ID and one-time code.",
+    "visit-pay": "Registered patients pay here for an open visit ticket.",
     ticket: `Ticket ${parsed.param ?? ""} · status, time and directions`,
     reschedule: "Pick a new time for your visit.",
     pay: `Pay ${parsed.param ?? ""} with M-Pesa. No cash at Gura.`,

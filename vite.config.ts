@@ -9,6 +9,7 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import viteTsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
+import { authorizeHospitalMessagingAuthorization, authorizeSignedInRequest } from "./src/lib/api-auth.ts";
 import { createElevenLabsSignedUrl, SignedUrlError } from "./src/lib/voice/create-signed-url.ts";
 import { sendTwilioSms, TwilioSmsError } from "./src/lib/sms/twilio.ts";
 import { placeTwilioColdCall, TwilioVoiceError } from "./src/lib/twilio/cold-call.ts";
@@ -51,6 +52,26 @@ function applyLocalEnvFile(fileName = ".env") {
 }
 applyLocalEnvFile();
 
+function authorizationHeader(req: IncomingMessage): string | null {
+  const value = req.headers.authorization;
+  return Array.isArray(value) ? value[0] ?? null : value ?? null;
+}
+
+function requestFromNode(req: IncomingMessage): Request {
+  return new Request("http://127.0.0.1", {
+    headers: { authorization: authorizationHeader(req) ?? "" },
+  });
+}
+
+async function rejectUnlessHospitalMessaging(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+  const auth = await authorizeHospitalMessagingAuthorization(authorizationHeader(req));
+  if (auth.authorized) return false;
+  res.statusCode = 401;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify({ ok: false, error: auth.reason || "Unauthorized" }));
+  return true;
+}
+
 function readRequestBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -75,20 +96,27 @@ function elevenLabsSignedUrlDevPlugin(): Plugin {
           res.end("Method Not Allowed");
           return;
         }
-        void createElevenLabsSignedUrl().then(
-          (body) => {
+        void (async () => {
+          const auth = await authorizeSignedInRequest(requestFromNode(req));
+          if (!auth.authorized) {
+            res.statusCode = 401;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ error: auth.reason || "Sign in required." }));
+            return;
+          }
+          try {
+            const body = await createElevenLabsSignedUrl();
             res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify(body));
-          },
-          (err: unknown) => {
+          } catch (err: unknown) {
             const status = err instanceof SignedUrlError ? err.status : 500;
             const message = err instanceof Error ? err.message : "Could not create a signed URL.";
             res.statusCode = status;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ error: message }));
-          },
-        );
+          }
+        })();
       });
     },
   };
@@ -110,6 +138,7 @@ function twilioSendSmsDevPlugin(): Plugin {
           return;
         }
         void (async () => {
+          if (await rejectUnlessHospitalMessaging(req, res)) return;
           try {
             const raw = await readRequestBody(req);
             const json = (raw ? JSON.parse(raw) : {}) as {
@@ -163,6 +192,7 @@ function twilioColdCallDevPlugin(): Plugin {
           return;
         }
         void (async () => {
+          if (await rejectUnlessHospitalMessaging(req, res)) return;
           try {
             const raw = await readRequestBody(req);
             const json = (raw ? JSON.parse(raw) : {}) as {
@@ -239,6 +269,7 @@ function twilioReminderSchedulerDevPlugin(): Plugin {
             return;
           }
           void (async () => {
+            if (await rejectUnlessHospitalMessaging(req, res)) return;
             try {
               const raw = await readRequestBody(req);
               const json = (raw ? JSON.parse(raw) : {}) as {
@@ -297,23 +328,26 @@ function twilioReminderSchedulerDevPlugin(): Plugin {
             res.end("Method Not Allowed");
             return;
           }
-          const url = new URL(req.url ?? "/", "http://localhost");
-          const jobId = url.searchParams.get("jobId");
-          const reminderId = url.searchParams.get("reminderId");
-          const job = jobId
-            ? getReminderJob(jobId)
-            : reminderId
-              ? getReminderJobByReminderId(reminderId)
-              : null;
-          if (!job) {
-            res.statusCode = 404;
+          void (async () => {
+            if (await rejectUnlessHospitalMessaging(req, res)) return;
+            const url = new URL(req.url ?? "/", "http://localhost");
+            const jobId = url.searchParams.get("jobId");
+            const reminderId = url.searchParams.get("reminderId");
+            const job = jobId
+              ? getReminderJob(jobId)
+              : reminderId
+                ? getReminderJobByReminderId(reminderId)
+                : null;
+            if (!job) {
+              res.statusCode = 404;
+              res.setHeader("Content-Type", "application/json");
+              res.end(JSON.stringify({ ok: false, error: "Job not found." }));
+              return;
+            }
+            res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ ok: false, error: "Job not found." }));
-            return;
-          }
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify({ ok: true, job }));
+            res.end(JSON.stringify({ ok: true, job }));
+          })();
           return;
         }
 
@@ -339,6 +373,7 @@ function gmailNotificationDevPlugin(): Plugin {
           return;
         }
         void (async () => {
+          if (await rejectUnlessHospitalMessaging(req, res)) return;
           try {
             const raw = await readRequestBody(req);
             const json = (raw ? JSON.parse(raw) : {}) as SendGmailNotificationInput;
@@ -465,6 +500,7 @@ export default defineConfig({
             pathname.startsWith("/api/elevenlabs") ||
             pathname.startsWith("/api/twilio") ||
             pathname.startsWith("/api/notifications") ||
+            pathname.startsWith("/api/payments") ||
             pathname.startsWith("/api/voice")
           ) {
             return req.url;

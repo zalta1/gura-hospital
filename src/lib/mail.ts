@@ -71,10 +71,7 @@ function appendLocalLog(row: NotificationsLogRow) {
 
 async function appendSupabaseLog(row: NotificationsLogRow) {
   const url = process.env["VITE_SUPABASE_URL"]?.trim() || process.env["SUPABASE_URL"]?.trim();
-  const key =
-    process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim() ||
-    process.env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim() ||
-    process.env["VITE_SUPABASE_ANON_KEY"]?.trim();
+  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim();
   if (!url || !key) return;
 
   try {

@@ -1,3 +1,5 @@
+import { sessionAuthorization } from "@/lib/portal/session-header";
+
 export type ColdCallDispatchSuccess = {
   ok: true;
   sid: string;
@@ -28,7 +30,7 @@ export async function dispatchColdCallReminder(input: {
   try {
     res = await fetch("/api/twilio/cold-call", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await sessionAuthorization()) },
       body: JSON.stringify({
         reminderId: input.reminderId,
         patientId: input.patientId,

@@ -38,8 +38,8 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/book-appointment" className="hover:text-gold">
-                Request an Appointment
+              <Link to="/pay-visit" className="hover:text-gold">
+                Pay for a visit
               </Link>
             </li>
             <li>

@@ -1,17 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeOutboundApiRequest } from "@/lib/api-auth";
 
 /**
- * Kokoro TTS Proxy Route
- * Synthesizes audio using a local Kokoro instance or external open Kokoro inference service.
- * Defaults to JSON metadata response or streaming WAV/MP3 if an external engine is attached.
+ * Kokoro TTS proxy. This route does not send SMS, place phone calls, or send email.
+ * It is the on-page voice backup and does not accept a bearer token as permission
+ * to act for the hospital.
  */
 async function kokoroTtsPost({ request }: { request: Request }) {
-  const auth = authorizeOutboundApiRequest(request);
-  if (!auth.authorized) {
-    return Response.json({ ok: false, error: auth.reason || "Unauthorized" }, { status: 401 });
-  }
-
   try {
     const json = (await request.json().catch(() => ({}))) as {
       text?: string;

@@ -6,6 +6,10 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/portal/auth";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { next?: "/pay-visit" } => {
+    if (search["next"] === "/pay-visit") return { next: "/pay-visit" };
+    return {};
+  },
   head: () => ({ meta: [{ title: "Sign in | Gura Hospital" }] }),
   component: LoginPage,
 });
@@ -13,6 +17,7 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { signIn, profile, patientId, loading } = useAuth();
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +25,13 @@ function LoginPage() {
 
   useEffect(() => {
     if (loading || !profile) return;
+    if (profile.role === "patient" && next === "/pay-visit") {
+      void navigate({ to: "/pay-visit" });
+      return;
+    }
     const dest = portalPath(profile.role, patientId);
     void navigate({ to: dest });
-  }, [loading, profile, patientId, navigate]);
+  }, [loading, profile, patientId, navigate, next]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

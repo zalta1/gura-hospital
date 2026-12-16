@@ -50,9 +50,23 @@ npx supabase db reset
 
 ## Seed contents
 
-The seed has local-only admin, staff, doctor, and one synthetic patient demonstration account, the unchanged doctor rows, and 20 synthetic Kenyan patient identities adapted from the Xtension Labs Care Connect seed. Kenyan phone values are deterministic demo values. Amina Wanjiru's account is linked to the first synthetic patient chart so the patient portal can be previewed. Patient addresses, real email addresses, clinical history, billing, and reports are not seeded. General patient self-registration and staff-issued enrollment codes are still disabled until the enrollment flow is implemented.
+The seed has local-only admin, staff, doctor, and one synthetic patient demonstration account, the unchanged doctor rows, and 20 synthetic Kenyan patient identities adapted from the Xtension Labs Care Connect seed. Kenyan phone values are deterministic demo values. Amina Wanjiru's account is linked to the first synthetic patient chart so the patient portal can be previewed. Patient addresses, real email addresses, clinical history, billing, and reports are not seeded. Her synthetic national ID for local payment checks is `30000001`.
 
 All four portals use Supabase Auth. After sign-in, the account role routes to `/admin`, `/staff/reviews`, `/doctor`, or `/patient`; route guards and database row-level security enforce access.
+
+## Pay for a visit (local test payment)
+
+Open `http://localhost:3001/pay-visit`. A patient must already be signed up (the phone simulator does not create patient records). Sign in, or use a one-time visit code issued from **Patient enrollment** for a registered patient, then enter the chart phone number and national ID.
+
+Amina Wanjiru's local chart phone is `+254701007919` and the synthetic national ID is `30000001`. Prices are shown in KSh and GR (1 GR = 50 KSh).
+
+Simulated payment runs only when `GURA_PAYMENT_MODE=test` is set in the server `.env` and the process is not a production build. Put that line in `.env` (Vite loads `.env` into `process.env`) and restart the dev server. Leave it unset for any real deployment. M-Pesa is not connected; the test provider cannot mark a visit paid in production. A successful test payment issues an open ticket code such as `GH-` followed by eight characters.
+
+```
+npx tsx --test src/lib/payments/payment-security.test.ts
+```
+
+That test resets nothing by itself. Apply migrations first with `npx supabase db reset`, export the local URL and keys (`npx supabase status -o env`), then run the test with `GURA_PAYMENT_MODE=test`.
 
 ### Patient portal enrollment (local simulator)
 

@@ -1,24 +1,18 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   AvailabilityError,
-  assertSlotBookable,
   createBlockIn,
   createWindowIn,
   deleteBlockIn,
   deleteWindowIn,
-  hospitalClock,
-  hospitalDateFromIso,
-  hospitalLocalToUtc,
   listDoctorDaySlots,
   listFreeSlots,
   toPublicSlot,
   updateWindowIn,
-  holdingAt,
   type AvailabilityBlock,
   type AvailabilityWindow,
   type BlockDraft,
   type BusyAppointment,
-  type VisitType,
   type WindowDraft,
 } from "@/lib/portal/availability";
 
@@ -228,21 +222,6 @@ export async function deleteDoctorBlock(doctorId: string, id: string) {
 }
 
 
-function hospitalSlotParts(startsAt: string) {
-  const naive = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(startsAt.trim());
-  if (naive?.[1] && naive[2]) {
-    const date = naive[1];
-    const hhmm = naive[2];
-    const utc = hospitalLocalToUtc(date, hhmm);
-    return { date, time: `${hhmm}:00`, datetime: utc ? utc.toISOString() : startsAt };
-  }
-  return {
-    date: hospitalDateFromIso(startsAt),
-    time: `${hospitalClock(startsAt)}:00`,
-    datetime: startsAt,
-  };
-}
-
 type BookingBody = {
   fullName?: string;
   email?: string;
@@ -256,105 +235,11 @@ type BookingBody = {
   startsAt?: string;
 };
 
-export async function bookPublicSlot(input: BookingBody) {
-  const fullName = input.fullName?.trim() ?? "";
-  const startsAt = input.startsAt ?? "";
-  const phone = input.phone?.trim() ?? "";
-  const digits = phone.replace(/\D/g, "").slice(-11);
-  const email =
-    (input.email?.trim().toLowerCase() || "") ||
-    (digits ? `voice.${digits}@intake.gura.hospital` : "");
-  if (!fullName || !email || !startsAt) {
-    throw new AvailabilityError("validation", "Name and an open time are required.");
-  }
-  const admin = adminClient();
-  const slug = input.doctorSlug?.trim() ?? "";
-  const { data: doctor, error: doctorError } = await admin.from("doctors").select("id").eq("slug", slug).maybeSingle();
-  if (doctorError || !doctor?.id) {
-    throw new AvailabilityError("validation", "Choose a physician before booking a time.");
-  }
-  const doctorId = doctor.id as string;
-  const schedule = await loadSchedule(admin, doctorId);
-  const appointments = await loadBusy(admin, doctorId, false);
-  let slot: { startsAt: string; visitType: VisitType; location: string | null };
-  try {
-    slot = assertSlotBookable({
-      doctorId,
-      startsAt,
-      windows: schedule.windows,
-      blocks: schedule.blocks,
-      appointments,
-    });
-  } catch (error) {
-    const start = new Date(startsAt);
-    if (Number.isNaN(start.getTime())) throw error;
-    if (holdingAt(appointments, doctorId, startsAt)) {
-      throw new AvailabilityError("taken", "That time was just booked. Please choose another opening.");
-    }
-    // Voice requests may use clinic hours that are not on a published window.
-    // Still file a pending intake at the requested time for this doctor; staff confirm it.
-    const visitType: VisitType = input.visitPreference === "telehealth" ? "telehealth" : "in_person";
-    slot = {
-      startsAt,
-      visitType,
-      location: visitType === "telehealth" ? "Telehealth" : "Nairobi County",
-    };
-  }
-
-  let patientId: string | null = null;
-  const { data: existing } = await admin.from("patients").select("id").ilike("email", email).maybeSingle();
-  if (existing?.id) {
-    patientId = existing.id as string;
-    await admin
-      .from("patients")
-      .update({
-        full_name: fullName,
-        phone: input.phone?.trim() || null,
-        insurance: input.insurance?.trim() || null,
-        assigned_doctor_id: doctorId,
-      })
-      .eq("id", patientId);
-  } else {
-    const { data: created, error: patientError } = await admin
-      .from("patients")
-      .insert({
-        full_name: fullName,
-        email,
-        dob: input.dob?.trim() || null,
-        phone: input.phone?.trim() || null,
-        insurance: input.insurance?.trim() || null,
-        assigned_doctor_id: doctorId,
-      })
-      .select("id")
-      .single();
-    if (patientError || !created?.id) throw new AvailabilityError("validation", patientError?.message || "Could not save the patient.");
-    patientId = created.id as string;
-  }
-
-  const visitType: VisitType = slot.visitType;
-  const { data: appointment, error } = await admin
-    .from("appointments")
-    .insert({
-      patient_id: patientId,
-      doctor_id: doctorId,
-      datetime: hospitalSlotParts(slot.startsAt).datetime,
-      appointment_date: hospitalSlotParts(slot.startsAt).date,
-      appointment_time: hospitalSlotParts(slot.startsAt).time,
-      status: "pending",
-      pipeline_stage: "pending_intake",
-      reason_for_visit: input.reason?.trim() || null,
-      preferred_specialty: input.preferredSpecialty?.trim() || null,
-      visit_preference: visitType === "telehealth" ? "telehealth" : input.visitPreference || "in-person",
-      visit_type: visitType,
-      campus: visitType === "telehealth" ? "Telehealth" : slot.location || "Nairobi County",
-    })
-    .select("id")
-    .single();
-  if (error) {
-    if (error.code === "23505") throw new AvailabilityError("taken", "That time was just booked. Please choose another opening.");
-    throw new AvailabilityError("validation", error.message);
-  }
-  return String(appointment.id);
+export async function bookPublicSlot(_input: BookingBody) {
+  throw new AvailabilityError(
+    "forbidden",
+    "Public booking by email is closed. Sign in, or use a one-time code, and pay for a visit ticket.",
+  );
 }
 
 export function availabilityErrorResponse(error: unknown) {

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeOutboundApiRequest } from "@/lib/api-auth";
+import { authorizeHospitalMessaging } from "@/lib/api-auth";
 import {
   scheduleReminderJob,
   type ReminderOutboundChannel,
 } from "@/lib/twilio/reminder-jobs";
 
 async function schedulePost({ request }: { request: Request }) {
-  const auth = authorizeOutboundApiRequest(request);
+  const auth = await authorizeHospitalMessaging(request);
   if (!auth.authorized) {
     return Response.json({ ok: false, error: auth.reason || "Unauthorized" }, { status: 401 });
   }
