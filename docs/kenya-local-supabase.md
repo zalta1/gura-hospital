@@ -58,7 +58,7 @@ All four portals use Supabase Auth. After sign-in, the account role routes to `/
 
 Open `http://localhost:3001/pay-visit`. A patient must already be signed up (the phone simulator does not create patient records). Sign in, or use a one-time visit code issued from **Patient enrollment** for a registered patient, then enter the chart phone number and national ID.
 
-Amina Wanjiru's local chart phone is `+254701007919` and the synthetic national ID is `30000001`. Prices are shown in KSh and GR (1 GR = 50 KSh).
+Amina Wanjiru's local chart phone is `+254701007919` and the synthetic national ID is `30000001`. She signs in with that phone number and password `GuraPatient2026!`, or with a 6-digit code requested on the sign-in page. The code is sent to the phone simulator until Twilio is configured, expires in 5 minutes, and is not shown on the sign-in page. Prices are shown in KSh and GR (1 GR = 50 KSh).
 
 Simulated payment runs only when `GURA_PAYMENT_MODE=test` is set in the server `.env` and the process is not a production build. Put that line in `.env` (Vite loads `.env` into `process.env`) and restart the dev server. Leave it unset for any real deployment. M-Pesa is not connected; the test provider cannot mark a visit paid in production. A successful test payment issues an open ticket code such as `GH-` followed by eight characters.
 

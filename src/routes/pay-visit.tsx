@@ -177,19 +177,19 @@ function PayVisitPage() {
                   <Link to="/login" search={{ next: "/pay-visit" }} className="font-medium text-primary underline">
                     Sign in
                   </Link>{" "}
-                  with the account you activated at the hospital, or enter a one-time code from reception. New patients are
-                  registered at the hospital first.
+                  with the phone number registered at the hospital and your password, or with a code sent to that phone.
+                  After you are signed in, confirm your national ID below. New patients are registered at the hospital first.
                 </p>
               )}
               {!signedInPatient ? (
                 <div className="space-y-2">
-                  <Label htmlFor="checkout-code">One-time code</Label>
+                  <Label htmlFor="checkout-code">Staff visit code, if your number changed</Label>
                   <Input
                     id="checkout-code"
                     value={checkoutCode}
                     onChange={(event) => setCheckoutCode(event.target.value)}
                     autoComplete="one-time-code"
-                    placeholder="From reception, if you are not signed in"
+                    placeholder="Only if reception gave you a code"
                   />
                 </div>
               ) : null}

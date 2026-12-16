@@ -501,6 +501,8 @@ export default defineConfig({
             pathname.startsWith("/api/twilio") ||
             pathname.startsWith("/api/notifications") ||
             pathname.startsWith("/api/payments") ||
+            pathname.startsWith("/api/auth") ||
+            pathname.startsWith("/api/simulator") ||
             pathname.startsWith("/api/voice")
           ) {
             return req.url;
