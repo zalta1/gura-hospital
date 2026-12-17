@@ -30,6 +30,15 @@ test("a long bearer token is not treated as hospital authorization", async () =>
 
 test("M-Pesa cannot confirm a payment", async () => {
   await assert.rejects(() => new MpesaPaymentProvider().confirm(), /not configured/);
+  await assert.rejects(
+    () =>
+      new MpesaPaymentProvider().initiateStkPush({
+        phone: "+254712345678",
+        amountKsh: 1500,
+        accountReference: "RA-001",
+      }),
+    /not configured/,
+  );
 });
 
 test("simulated payment is refused unless test mode is explicit and this is not production", async () => {
@@ -213,8 +222,18 @@ test("cross-patient access, audit forgery, unapproved reports, and payment ticke
 
   process.env["NODE_ENV"] = "test";
   const ticket = await confirmTestVisitPayment({ paymentId, clientSecret: secret });
-  assert.match(ticket.publicCode, /^GH-[0-9A-F]{8}$/);
+  assert.match(ticket.publicCode, /^RA-\d{3,}$/);
+  assert.equal(ticket.channel, "online");
   assert.equal(ticket.amountKsh, 1500);
+  const { data: queuedOnline } = await service
+    .from("queue_entries")
+    .select("channel, status")
+    .eq("ticket_id", ticket.ticketId)
+    .single();
+  assert.equal(queuedOnline?.channel, "online");
+  assert.equal(queuedOnline?.status, "waiting");
+  const { data: ticketStatus } = await service.from("visit_tickets").select("status").eq("id", ticket.ticketId).single();
+  assert.equal(ticketStatus?.status, "waiting");
   const { data: ownTicket } = await amina.from("visit_tickets").select("public_code").eq("public_code", ticket.publicCode);
   assert.equal(ownTicket?.[0]?.public_code, ticket.publicCode);
   const { data: staffSees } = await staff.from("visit_tickets").select("public_code").eq("public_code", ticket.publicCode);
@@ -238,7 +257,8 @@ test("cross-patient access, audit forgery, unapproved reports, and payment ticke
     paymentId: coded.data?.[0]?.payment_id as string,
     clientSecret: coded.data?.[0]?.client_secret as string,
   });
-  assert.match(second.publicCode, /^GH-[0-9A-F]{8}$/);
+  assert.match(second.publicCode, /^RA-\d{3,}$/);
+  assert.notEqual(second.publicCode, ticket.publicCode);
   const reused = await anon.rpc("begin_visit_checkout", {
     p_tariff_id: TARIFF,
     p_phone: PHONE,

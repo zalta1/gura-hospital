@@ -581,6 +581,9 @@ export type Database = {
           description: string;
           amount_ksh: number;
           active: boolean;
+          department_code: string | null;
+          department_name: string | null;
+          sort_order: number;
           created_at: string;
         };
         Insert: {
@@ -590,6 +593,9 @@ export type Database = {
           description: string;
           amount_ksh: number;
           active?: boolean;
+          department_code?: string | null;
+          department_name?: string | null;
+          sort_order?: number;
           created_at?: string;
         };
         Update: {
@@ -599,6 +605,9 @@ export type Database = {
           description?: string;
           amount_ksh?: number;
           active?: boolean;
+          department_code?: string | null;
+          department_name?: string | null;
+          sort_order?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -615,6 +624,9 @@ export type Database = {
           client_secret_hash: string;
           checkout_by: string | null;
           failure_reason: string | null;
+          channel: string;
+          relationship: string;
+          booth_device_id: string | null;
           created_at: string;
           settled_at: string | null;
         };
@@ -629,6 +641,9 @@ export type Database = {
           client_secret_hash: string;
           checkout_by?: string | null;
           failure_reason?: string | null;
+          channel?: string;
+          relationship?: string;
+          booth_device_id?: string | null;
           created_at?: string;
           settled_at?: string | null;
         };
@@ -643,6 +658,9 @@ export type Database = {
           client_secret_hash?: string;
           checkout_by?: string | null;
           failure_reason?: string | null;
+          channel?: string;
+          relationship?: string;
+          booth_device_id?: string | null;
           created_at?: string;
           settled_at?: string | null;
         };
@@ -656,6 +674,10 @@ export type Database = {
           payment_id: string;
           tariff_id: string;
           status: string;
+          channel: string;
+          relationship: string;
+          dependent: boolean;
+          booth_device_id: string | null;
           issued_at: string;
         };
         Insert: {
@@ -665,6 +687,10 @@ export type Database = {
           payment_id: string;
           tariff_id: string;
           status?: string;
+          channel?: string;
+          relationship?: string;
+          dependent?: boolean;
+          booth_device_id?: string | null;
           issued_at?: string;
         };
         Update: {
@@ -674,6 +700,10 @@ export type Database = {
           payment_id?: string;
           tariff_id?: string;
           status?: string;
+          channel?: string;
+          relationship?: string;
+          dependent?: boolean;
+          booth_device_id?: string | null;
           issued_at?: string;
         };
         Relationships: [];
@@ -783,7 +813,68 @@ export type Database = {
           amount_ksh: number;
           tariff_name: string;
           issued_at: string;
+          patient_name: string;
+          channel: string;
+          account_activated: boolean;
+          relationship: string;
+          dependent: boolean;
         }[];
+      };
+      list_paid_ticket_queue: {
+        Args: { p_department?: string | null };
+        Returns: {
+          ticket_id: string;
+          public_code: string;
+          patient_name: string;
+          relationship: string;
+          dependent: boolean;
+          tariff_name: string;
+          department_code: string;
+          department_name: string;
+          channel: string;
+          status: string;
+          issued_at: string;
+        }[];
+      };
+      transition_visit_ticket: {
+        Args: { p_ticket_id: string; p_status: string };
+        Returns: { ticket_id: string; public_code: string; status: string }[];
+      };
+      record_visit_vitals: {
+        Args: {
+          p_ticket_id: string;
+          p_temperature_c?: number | null;
+          p_pulse_bpm?: number | null;
+          p_respiratory_rate?: number | null;
+          p_systolic_bp?: number | null;
+          p_diastolic_bp?: number | null;
+          p_spo2_percent?: number | null;
+          p_weight_kg?: number | null;
+          p_height_cm?: number | null;
+          p_notes?: string | null;
+        };
+        Returns: string;
+      };
+      list_ticket_vitals: {
+        Args: { p_ticket_id: string };
+        Returns: {
+          id: string;
+          temperature_c: number | null;
+          pulse_bpm: number | null;
+          respiratory_rate: number | null;
+          systolic_bp: number | null;
+          diastolic_bp: number | null;
+          spo2_percent: number | null;
+          weight_kg: number | null;
+          height_cm: number | null;
+          notes: string | null;
+          recorded_by_role: string;
+          created_at: string;
+        }[];
+      };
+      admin_operations_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
     };
     Enums: {

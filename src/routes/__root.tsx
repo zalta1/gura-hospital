@@ -135,7 +135,9 @@ function RootComponent() {
     pathname.startsWith("/doctor") ||
     pathname.startsWith("/staff") ||
     pathname.startsWith("/patient") ||
-    pathname === "/login";
+    pathname === "/login" ||
+    pathname === "/booth" ||
+    pathname.startsWith("/booth/");
 
   return (
     <QueryClientProvider client={queryClient}>

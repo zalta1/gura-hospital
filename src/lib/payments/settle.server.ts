@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { PaymentUnavailableError, paymentProvider, testPaymentsEnabled, mpesaConfigured } from "@/lib/payments/provider";
+import { dispatchPendingTicketSms } from "@/lib/sms/ticket-sms";
 
 export type IssuedTicket = {
   ticketId: string;
@@ -7,6 +8,11 @@ export type IssuedTicket = {
   amountKsh: number;
   tariffName: string;
   issuedAt: string;
+  patientName: string;
+  channel: "online" | "walk_in";
+  accountActivated: boolean;
+  relationship: string;
+  dependent: boolean;
 };
 
 export class PaymentError extends Error {
@@ -91,11 +97,22 @@ export async function confirmTestVisitPayment(input: {
   if (!row?.public_code || !row.ticket_id) {
     throw new PaymentError(500, "The ticket was not issued.");
   }
+  try {
+    await dispatchPendingTicketSms(db);
+  } catch {
+    // The ticket and queue entry are already committed. SMS can be retried.
+  }
+  const channel = row.channel === "walk_in" ? "walk_in" : "online";
   return {
     ticketId: String(row.ticket_id),
     publicCode: String(row.public_code),
     amountKsh: Number(row.amount_ksh),
     tariffName: String(row.tariff_name ?? "Visit"),
     issuedAt: String(row.issued_at),
+    patientName: String(row.patient_name ?? ""),
+    channel,
+    accountActivated: row.account_activated === true,
+    relationship: String(row.relationship ?? "myself"),
+    dependent: row.dependent === true,
   };
 }
