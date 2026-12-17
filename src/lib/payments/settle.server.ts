@@ -37,11 +37,14 @@ function serviceClient() {
 }
 
 export function paymentConfig() {
+  const paybill = process.env["MPESA_SHORTCODE"]?.trim() || "247247";
   return {
     testPaymentsEnabled: testPaymentsEnabled(),
     mpesaConfigured: mpesaConfigured(),
     shillingsPerCredit: 50,
     rateLabel: "1 GR = 50 KSh",
+    paybillNumber: paybill,
+    paybillAccountHint: "Use the visit ticket (RA- or BS-) as the account number.",
   };
 }
 

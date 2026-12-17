@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { PageGate, Panel, StatusChip } from "@/components/patient/ui";
 import { usePatientPortal, useSnapshot } from "@/components/patient/PatientPortalProvider";
 import { Button } from "@/components/ui/button";
+import { patientLabPortal } from "@/lib/lab/api";
 import {
   canJoinVideo,
   doctorName,
@@ -12,6 +14,7 @@ import {
   doseKey,
   money,
 } from "@/lib/patient-portal/data";
+import { formatKenyanPrice } from "@/lib/payments/money";
 import { formatDateTime } from "@/lib/portal/format";
 
 export function OverviewPage() {
@@ -38,6 +41,10 @@ function OverviewBody() {
   const taken = activeMeds.filter((item) => state.takenDoseKeys.includes(doseKey(item.id))).length;
   const unread = unreadMessages(snapshot);
   const balance = outstandingBalance(snapshot);
+  const labs = useQuery({ queryKey: ["patient-lab-portal"], queryFn: patientLabPortal });
+  const labOutstanding = labs.data?.outstandingKsh ?? 0;
+  const releasedLab = labs.data?.orders.find((order) => order.released);
+  const latestOrder = releasedLab ?? labs.data?.orders[0];
   const latestLab = snapshot.labs.find((lab) => lab.release === "released");
   const pinned = snapshot.announcements.find((item) => item.pinned) ?? snapshot.announcements[0];
   const hour = new Date().getHours();
@@ -86,7 +93,12 @@ function OverviewBody() {
           href="/patient/medications"
         />
         <SummaryCard eyebrow="Messages" title={`${unread} unread`} detail="Secure notes from your doctors" href="/patient/messages" />
-        <SummaryCard eyebrow="Balance" title={money(balance)} detail="Outstanding patient balance" href="/patient/billing" />
+        <SummaryCard
+          eyebrow="Balance"
+          title={labOutstanding > 0 ? formatKenyanPrice(labOutstanding) : money(balance)}
+          detail={labOutstanding > 0 ? "Unpaid laboratory orders" : "Outstanding patient balance"}
+          href={labOutstanding > 0 ? "/patient/results" : "/patient/billing"}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -106,7 +118,15 @@ function OverviewBody() {
           </ol>
         </Panel>
         <Panel title="Latest lab">
-          {latestLab ? (
+          {latestOrder ? (
+            <div className="space-y-2 px-4 py-4">
+              <p className="font-medium text-primary">{latestOrder.tests.join(", ")}</p>
+              <p className="text-sm text-muted-foreground">{latestOrder.statusLabel}</p>
+              <Link to={"/patient/results" as never} className="text-xs font-medium text-gold">
+                Open results →
+              </Link>
+            </div>
+          ) : latestLab ? (
             <div className="space-y-2 px-4 py-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium text-primary">{latestLab.name}</p>

@@ -249,6 +249,8 @@ function LoginPage() {
               <p>Staff email: priya.nair@gura.example / gura-staff-demo</p>
               <p>Doctors: doctor@gura.example or doctor2@gura.example / gura-demo-2026</p>
               <p>Admin: admin@gurahospital.demo / DemoGura2026!</p>
+              <p>Lab technician: labtech@gura.example / gura-lab-demo</p>
+              <p>Senior lab technician: senior.lab@gura.example / gura-lab-senior</p>
             </div>
           ) : null}
         </div>
@@ -257,9 +259,10 @@ function LoginPage() {
   );
 }
 
-function portalPath(role: string, patientId: string | null): "/admin" | "/doctor" | "/patient" | "/staff/reviews" | "/enroll" {
+function portalPath(role: string, patientId: string | null): "/admin" | "/doctor" | "/patient" | "/staff/reviews" | "/lab" | "/enroll" {
   if (role === "admin") return "/admin";
   if (role === "staff") return "/staff/reviews";
   if (role === "doctor") return "/doctor";
+  if (role === "lab") return "/lab";
   return patientId ? "/patient" : "/enroll";
 }

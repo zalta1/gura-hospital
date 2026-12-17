@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/portal/auth";
+import { OrderLabTests } from "@/components/lab/OrderLabTests";
 import { listVisitTariffs } from "@/lib/payments/checkout";
 
 export const Route = createFileRoute("/doctor/queue")({
@@ -256,6 +257,7 @@ function QueueCard({
         <Button type="button" variant="outline" onClick={() => setOpen((current) => !current)}>
           {open ? "Hide vitals" : "Record vitals"}
         </Button>
+        <OrderLabTests ticketId={row.ticket_id} ticketCode={row.public_code} />
       </div>
       {open ? (
         <form className="grid w-full gap-3 border-t border-border pt-3 sm:grid-cols-3" onSubmit={(event) => void saveVitals(event)}>

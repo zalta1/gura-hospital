@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/portal/auth";
 import { formatDateTime, visitPreferenceLabel } from "@/lib/portal/format";
+import { OrderLabTests } from "@/components/lab/OrderLabTests";
+import { doctorTicketsForPatient } from "@/lib/lab/api";
 import { fetchPatientTimeline, saveFollowup } from "@/lib/portal/queries";
 
 export const Route = createFileRoute("/doctor/patients/$patientId")({
@@ -71,9 +73,40 @@ function PatientChart() {
       ) : null}
 
       {patient ? <IntakeFields patientId={patientId} /> : null}
+      {patient ? <ChartLabOrder patientId={patientId} /> : null}
 
       {hasChild ? <Outlet /> : <PatientTimeline patientId={patientId} />}
     </div>
+  );
+}
+
+function ChartLabOrder({ patientId }: { patientId: string }) {
+  const { data } = useQuery({
+    queryKey: ["doctor-patient-tickets", patientId],
+    queryFn: () => doctorTicketsForPatient(patientId),
+  });
+  const tickets = data ?? [];
+  const [ticketId, setTicketId] = useState(tickets[0]?.ticketId ?? "");
+  const active = tickets.find((ticket) => ticket.ticketId === ticketId) ?? tickets[0];
+  if (!active) {
+    return <p className="text-sm text-muted-foreground">No visit ticket is open on this chart. Order laboratory tests from the paid ticket queue.</p>;
+  }
+  return (
+    <section className="space-y-3 border border-border bg-card p-4 shadow-card">
+      <h2 className="text-lg text-primary">Laboratory</h2>
+      {tickets.length > 1 ? (
+        <select className="h-10 rounded-md border border-border bg-card px-3" value={active.ticketId} onChange={(event) => setTicketId(event.target.value)}>
+          {tickets.map((ticket) => (
+            <option key={ticket.ticketId} value={ticket.ticketId}>
+              {ticket.publicCode} · {ticket.departmentName} · {ticket.status.replaceAll("_", " ")}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <p className="text-sm text-muted-foreground">Visit ticket {active.publicCode}</p>
+      )}
+      <OrderLabTests ticketId={active.ticketId} ticketCode={active.publicCode} />
+    </section>
   );
 }
 
