@@ -6,6 +6,9 @@ export type VisitTariff = {
   name: string;
   description: string;
   amount_ksh: number;
+  department_code: string | null;
+  department_name: string | null;
+  sort_order: number;
 };
 
 export type StartedCheckout = {
@@ -18,9 +21,9 @@ export type StartedCheckout = {
 export async function listVisitTariffs(): Promise<VisitTariff[]> {
   const { data, error } = await supabase
     .from("visit_tariffs")
-    .select("id, code, name, description, amount_ksh")
+    .select("id, code, name, description, amount_ksh, department_code, department_name, sort_order")
     .eq("active", true)
-    .order("amount_ksh");
+    .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []) as VisitTariff[];
 }

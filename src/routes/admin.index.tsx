@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AlertTriangle, CalendarDays, Inbox, Stethoscope } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { fetchAdminDashboard, type AdminActivityItem } from "@/lib/portal/queries";
 import { useAuth } from "@/lib/portal/auth";
 import { formatDateTime } from "@/lib/portal/format";
@@ -49,6 +50,31 @@ function StatCard({
     <Link to={to} className="block transition hover:opacity-95">
       {body}
     </Link>
+  );
+}
+
+function OperationsCounts() {
+  const { data } = useQuery({
+    queryKey: ["admin-operations-summary"],
+    queryFn: async () => {
+      const { data: summary, error: summaryError } = await supabase.rpc("admin_operations_summary");
+      if (summaryError) throw new Error(summaryError.message);
+      return summary as {
+        payments?: { succeeded?: number };
+        tickets?: { waiting?: number; online?: number; walk_in?: number };
+      };
+    },
+  });
+  const tickets = data?.tickets;
+  return (
+    <section className="rounded-lg border border-border bg-card px-4 py-4 shadow-card">
+      <h3 className="text-sm font-medium text-primary">Paid visit queue</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Counts and payments only. Diagnoses, notes, and vitals stay with the clinical team.</p>
+      <p className="mt-3 text-sm">
+        Waiting {Number(tickets?.waiting ?? 0)} · Online {Number(tickets?.online ?? 0)} · Walk-in {Number(tickets?.walk_in ?? 0)} · Paid{" "}
+        {Number(data?.payments?.succeeded ?? 0)}
+      </p>
+    </section>
   );
 }
 
@@ -101,6 +127,7 @@ function AdminOverview() {
       {error ? (
         <p className="text-sm text-destructive">{error instanceof Error ? error.message : "Failed to load"}</p>
       ) : null}
+      <OperationsCounts />
       {!stats ? (
         <p className="text-sm text-muted-foreground">Loading activity…</p>
       ) : (

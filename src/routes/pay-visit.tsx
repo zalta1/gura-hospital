@@ -15,7 +15,7 @@ export const Route = createFileRoute("/pay-visit")({
       { title: "Pay for a visit | Gura Hospital" },
       {
         name: "description",
-        content: "Sign in or use a one-time code, confirm your phone number and national ID, and pay for an open visit ticket.",
+        content: "Pay for a visit online. The ticket enters the waiting-bay queue, so you do not check in at the booth.",
       },
     ],
   }),
@@ -27,6 +27,8 @@ type TicketView = {
   amountKsh: number;
   tariffName: string;
   issuedAt: string;
+  channel: string;
+  patientName: string;
 };
 
 function PayVisitPage() {
@@ -101,6 +103,8 @@ function PayVisitPage() {
         amountKsh: Number(body.ticket.amountKsh),
         tariffName: body.ticket.tariffName || started.tariffName,
         issuedAt: body.ticket.issuedAt,
+        channel: body.ticket.channel === "walk_in" ? "walk_in" : "online",
+        patientName: body.ticket.patientName || "",
       });
       setNationalId("");
     } catch (err) {
@@ -115,18 +119,22 @@ function PayVisitPage() {
       <PageHero
         kicker="Gura Hospital · Kenya"
         title="Pay for a visit"
-        subtitle="Sign in with your hospital account, or enter a one-time code from reception. Your phone number and national ID confirm who you are. After payment you receive an open ticket to show at the hospital."
+        subtitle="Sign in with your hospital account, or enter a one-time code from reception. After payment your short ticket goes straight into the waiting-bay queue. You do not need to check in at the booth."
       />
       <section className="mx-auto max-w-3xl px-4 py-12">
         {ticket ? (
           <div className="border border-border bg-card px-6 py-10 text-center shadow-card">
             <CheckCircle2 className="mx-auto size-10 text-gold" />
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Open ticket</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Paid ticket</p>
             <p className="mt-2 font-mono text-4xl font-bold tracking-[0.14em] text-primary" data-testid="ticket-code">
               {ticket.publicCode}
             </p>
+            <p className="mt-3">
+              <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Online</span>
+            </p>
             <p className="mt-4 text-sm text-muted-foreground">
-              Show this code at Gura Hospital. It identifies you for this visit. The queue and booth use it later.
+              You are in the waiting-bay queue for {ticket.tariffName}. You do not need to check in at the booth. Listen for {ticket.publicCode}.
+              {ticket.patientName ? ` This ticket is for ${ticket.patientName}.` : ""}
             </p>
             <dl className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm">
               <div className="flex justify-between gap-4">

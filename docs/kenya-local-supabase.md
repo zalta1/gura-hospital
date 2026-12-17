@@ -60,7 +60,9 @@ Open `http://localhost:3001/pay-visit`. A patient must already be signed up (the
 
 Amina Wanjiru's local chart phone is `+254701007919` and the synthetic national ID is `30000001`. She signs in with that phone number and password `GuraPatient2026!`, or with a 6-digit code requested on the sign-in page. The code is sent to the phone simulator until Twilio is configured, expires in 5 minutes, and is not shown on the sign-in page. Prices are shown in KSh and GR (1 GR = 50 KSh).
 
-Simulated payment runs only when `GURA_PAYMENT_MODE=test` is set in the server `.env` and the process is not a production build. Put that line in `.env` (Vite loads `.env` into `process.env`) and restart the dev server. Leave it unset for any real deployment. M-Pesa is not connected; the test provider cannot mark a visit paid in production. A successful test payment issues an open ticket code such as `GH-` followed by eight characters.
+Simulated payment runs only when `GURA_PAYMENT_MODE=test` is set in the server `.env` and the process is not a production build. Put that line in `.env` (Vite loads `.env` into `process.env`) and restart the dev server. Leave it unset for any real deployment. M-Pesa STK push is ready for Daraja credentials (`MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_URL`) and does not mark a visit paid until Safaricom confirms. The test provider cannot mark a visit paid in production.
+
+A successful online payment issues a short ticket such as `RA-001` and places it straight into the waiting-bay queue. The walk-in kiosk at `/booth` issues `BS-001` after the same kind of payment. Both sequences reset each day in Africa/Nairobi. The local booth device key is `gura-booth-local-demo` unless `GURA_BOOTH_DEVICE_KEY` is set. That demo key is refused when `NODE_ENV=production`.
 
 ```
 npx tsx --test src/lib/payments/payment-security.test.ts
