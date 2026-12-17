@@ -38,6 +38,90 @@ type TicketState = {
 };
 
 const IDLE_SECONDS = 45;
+const GENERAL_CONSULTATION = "general-consultation";
+
+function ServicePicker({
+  lang,
+  tariffs,
+  tariffId,
+  onSelect,
+}: {
+  lang: BoothLang;
+  tariffs: VisitTariff[];
+  tariffId: string;
+  onSelect: (id: string) => void;
+}) {
+  const copy = boothCopy(lang);
+  const general = tariffs.find((row) => row.code === GENERAL_CONSULTATION) ?? null;
+  const others = tariffs.filter((row) => row.code !== GENERAL_CONSULTATION);
+
+  return (
+    <div className="space-y-4" data-testid="booth-services">
+      <div>
+        <h2 className="font-display text-4xl text-primary">{copy.service}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{copy.priceNote}</p>
+      </div>
+      {general ? (
+        <button
+          type="button"
+          data-testid="booth-general-consultation"
+          aria-pressed={tariffId === general.id}
+          onClick={() => onSelect(general.id)}
+          className={`flex w-full min-h-40 flex-col gap-4 rounded-3xl border-4 px-6 py-6 text-left shadow-card sm:flex-row sm:items-center sm:justify-between ${
+            tariffId === general.id
+              ? "border-gold bg-primary text-primary-foreground ring-4 ring-gold"
+              : "border-gold bg-gold/20"
+          }`}
+        >
+          <span className="min-w-0">
+            <span className="inline-flex rounded-full bg-gold px-3 py-1 text-sm font-bold uppercase tracking-wide text-gold-foreground">
+              {copy.mostCommon}
+            </span>
+            <span className="mt-3 block font-display text-3xl leading-tight sm:text-4xl">
+              {serviceLabel(lang, general.code, general.name)}
+            </span>
+            <span className={`mt-2 block max-w-xl text-base ${tariffId === general.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+              {copy.generalBlurb}
+            </span>
+          </span>
+          <span className="shrink-0 text-left sm:text-right">
+            <span className="block text-2xl font-bold">{formatKenyanPrice(general.amount_ksh)}</span>
+            {tariffId === general.id ? (
+              <span className="mt-2 inline-flex rounded-full bg-gold px-3 py-1 text-sm font-bold text-gold-foreground">
+                {copy.selectedService}
+              </span>
+            ) : null}
+          </span>
+        </button>
+      ) : null}
+      <h3 className="pt-2 text-xl font-semibold text-primary">{copy.otherClinics}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {others.map((tariff) => {
+          const selected = tariffId === tariff.id;
+          return (
+            <button
+              key={tariff.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelect(tariff.id)}
+              className={`flex min-h-20 items-center justify-between gap-4 rounded-2xl border-2 px-4 text-left ${
+                selected
+                  ? "border-gold bg-primary text-primary-foreground ring-4 ring-gold"
+                  : "border-border bg-card"
+              }`}
+            >
+              <span>
+                <span className="block text-base font-semibold">{serviceLabel(lang, tariff.code, tariff.name)}</span>
+                {selected ? <span className="mt-1 block text-xs font-bold uppercase tracking-wide text-gold">{copy.selectedService}</span> : null}
+              </span>
+              <span className="shrink-0 text-sm font-semibold">{formatKenyanPrice(tariff.amount_ksh)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function ageYears(dob: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null;
@@ -306,8 +390,9 @@ function BoothKiosk() {
         ) : null}
 
         {step === "details" ? (
-          <section className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]" data-testid="booth-details">
-            <div className="space-y-6">
+          <section className="space-y-10" data-testid="booth-details">
+            <div className="grid gap-8 lg:grid-cols-2">
+              <div className="space-y-6">
               <div>
                 <h1 className="font-display text-4xl text-primary">{copy.who}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{mode === "new" ? copy.newPatient : copy.existingPatient}</p>
@@ -329,6 +414,7 @@ function BoothKiosk() {
                     {copy.relationship[item]}
                   </button>
                 ))}
+              </div>
               </div>
               <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
                 <h2 className="text-xl font-semibold text-primary">{copy.details}</h2>
@@ -376,24 +462,13 @@ function BoothKiosk() {
                 ) : null}
               </div>
             </div>
-            <div className="space-y-4" data-testid="booth-services">
-              <h2 className="font-display text-3xl text-primary">{copy.service}</h2>
-              <p className="text-sm text-muted-foreground">{copy.priceNote}</p>
-              <div className="grid gap-3">
-                {tariffs.map((tariff) => (
-                  <button
-                    key={tariff.id}
-                    type="button"
-                    className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border px-4 text-left ${
-                      tariffId === tariff.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
-                    }`}
-                    onClick={() => setTariffId(tariff.id)}
-                  >
-                    <span className="text-base font-semibold">{serviceLabel(lang, tariff.code, tariff.name)}</span>
-                    <span className="text-sm">{formatKenyanPrice(tariff.amount_ksh)}</span>
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-4">
+              <ServicePicker
+                lang={lang}
+                tariffs={tariffs}
+                tariffId={tariffId}
+                onSelect={setTariffId}
+              />
               {error ? <p className="text-sm text-destructive">{error}</p> : null}
               <Button type="button" variant="gold" className="h-14 w-full text-base" disabled={!detailsReady} onClick={() => setStep("pay")}>
                 {copy.continuePay}
