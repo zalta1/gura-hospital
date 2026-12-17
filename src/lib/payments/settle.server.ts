@@ -13,6 +13,7 @@ export type IssuedTicket = {
   accountActivated: boolean;
   relationship: string;
   dependent: boolean;
+  scheduledVisitAt: string | null;
 };
 
 export class PaymentError extends Error {
@@ -117,5 +118,6 @@ export async function confirmTestVisitPayment(input: {
     accountActivated: row.account_activated === true,
     relationship: String(row.relationship ?? "myself"),
     dependent: row.dependent === true,
+    scheduledVisitAt: row.scheduled_visit_at ? String(row.scheduled_visit_at) : null,
   };
 }

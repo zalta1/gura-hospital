@@ -33,12 +33,22 @@ export async function beginVisitCheckout(input: {
   phone: string;
   nationalId: string;
   checkoutCode?: string;
+  relationship?: string;
+  treatedName?: string;
+  treatedDob?: string;
+  treatedNationalId?: string;
+  scheduledVisitAt?: string;
 }): Promise<StartedCheckout> {
   const { data, error } = await supabase.rpc("begin_visit_checkout", {
     p_tariff_id: input.tariffId,
     p_phone: input.phone,
     p_national_id: input.nationalId,
     p_checkout_code: input.checkoutCode?.trim() ? input.checkoutCode.trim() : null,
+    p_relationship: input.relationship ?? "myself",
+    p_treated_name: input.treatedName?.trim() ? input.treatedName.trim() : null,
+    p_treated_dob: input.treatedDob?.trim() ? input.treatedDob.trim() : null,
+    p_treated_national_id: input.treatedNationalId?.trim() ? input.treatedNationalId.trim() : null,
+    p_scheduled_visit_at: input.scheduledVisitAt ?? null,
   });
   if (error) throw new Error(error.message);
   const row = Array.isArray(data) ? data[0] : data;

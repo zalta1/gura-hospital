@@ -789,6 +789,11 @@ export type Database = {
           p_phone: string;
           p_national_id: string;
           p_checkout_code?: string | null;
+          p_relationship?: string | null;
+          p_treated_name?: string | null;
+          p_treated_dob?: string | null;
+          p_treated_national_id?: string | null;
+          p_scheduled_visit_at?: string | null;
         };
         Returns: {
           payment_id: string;
@@ -818,6 +823,7 @@ export type Database = {
           account_activated: boolean;
           relationship: string;
           dependent: boolean;
+          scheduled_visit_at: string | null;
         }[];
       };
       list_paid_ticket_queue: {
@@ -834,6 +840,7 @@ export type Database = {
           channel: string;
           status: string;
           issued_at: string;
+          scheduled_visit_at: string | null;
         }[];
       };
       transition_visit_ticket: {

@@ -28,6 +28,7 @@ type QueueRow = {
   channel: string;
   status: string;
   issued_at: string;
+  scheduled_visit_at: string | null;
 };
 
 const RELATIONSHIP_LABEL: Record<string, string> = {
@@ -221,6 +222,19 @@ function QueueCard({
         <p className="font-mono text-2xl font-bold tracking-[0.12em] text-primary">{row.public_code}</p>
         <p className="mt-1 text-lg font-medium">{row.patient_name}</p>
         <p className="text-sm text-muted-foreground">{row.department_name || row.tariff_name}</p>
+        {row.scheduled_visit_at ? (
+          <p className="mt-1 text-sm text-primary" data-testid="queue-visit-time">
+            Visit{" "}
+            {new Date(row.scheduled_visit_at).toLocaleString("en-KE", {
+              timeZone: "Africa/Nairobi",
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
             {row.channel === "walk_in" ? "Walk-in" : "Online"}
