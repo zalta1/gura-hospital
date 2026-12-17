@@ -789,6 +789,11 @@ export type Database = {
           p_phone: string;
           p_national_id: string;
           p_checkout_code?: string | null;
+          p_relationship?: string | null;
+          p_treated_name?: string | null;
+          p_treated_dob?: string | null;
+          p_treated_national_id?: string | null;
+          p_scheduled_visit_at?: string | null;
         };
         Returns: {
           payment_id: string;
@@ -818,6 +823,7 @@ export type Database = {
           account_activated: boolean;
           relationship: string;
           dependent: boolean;
+          scheduled_visit_at: string | null;
         }[];
       };
       list_paid_ticket_queue: {
@@ -834,6 +840,7 @@ export type Database = {
           channel: string;
           status: string;
           issued_at: string;
+          scheduled_visit_at: string | null;
         }[];
       };
       transition_visit_ticket: {
@@ -876,9 +883,159 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      hospital_paybill_number: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      current_lab_level: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      list_lab_catalog: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      admin_list_lab_tests: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      admin_save_lab_test: {
+        Args: {
+          p_id?: string | null;
+          p_code: string;
+          p_name: string;
+          p_price_ksh: number;
+          p_active?: boolean | null;
+          p_caution?: string | null;
+          p_unit?: string | null;
+          p_reference_range?: string | null;
+          p_password: string;
+        };
+        Returns: Json;
+      };
+      doctor_tickets_for_patient: {
+        Args: { p_patient_id: string };
+        Returns: Json;
+      };
+      begin_lab_payment: {
+        Args: { p_order_id: string; p_channel: string };
+        Returns: Json;
+      };
+      create_lab_order: {
+        Args: {
+          p_ticket_id: string;
+          p_test_ids: string[];
+          p_priority?: string | null;
+          p_clinical_note?: string | null;
+        };
+        Returns: Json;
+      };
+      settle_lab_payment: {
+        Args: {
+          p_payment_id: string;
+          p_client_secret: string;
+          p_provider_reference: string;
+        };
+        Returns: Json;
+      };
+      prepare_lab_mpesa: {
+        Args: { p_payment_id: string };
+        Returns: Json;
+      };
+      note_lab_stk: {
+        Args: { p_payment_id: string; p_checkout_request_id: string };
+        Returns: undefined;
+      };
+      settle_lab_stk_callback: {
+        Args: {
+          p_checkout_request_id: string;
+          p_result_code: number;
+          p_receipt?: string | null;
+        };
+        Returns: Json;
+      };
+      settle_lab_paybill: {
+        Args: {
+          p_order_id: string;
+          p_actor: string;
+          p_provider_reference: string;
+          p_account_reference: string;
+        };
+        Returns: Json;
+      };
+      lab_incoming_queue: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      lab_call_patient: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
+      lab_confirm_identity: {
+        Args: { p_order_id: string; p_match: string };
+        Returns: Json;
+      };
+      lab_collect_sample: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
+      lab_reject_sample: {
+        Args: { p_order_id: string; p_reason: string };
+        Returns: Json;
+      };
+      lab_enter_result: {
+        Args: {
+          p_order_item_id: string;
+          p_value: string;
+          p_unit?: string | null;
+          p_reference_range?: string | null;
+          p_flag: string;
+        };
+        Returns: Json;
+      };
+      lab_submit_results: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
+      lab_senior_review: {
+        Args: { p_order_id: string; p_decision: string; p_note?: string | null };
+        Returns: Json;
+      };
+      doctor_lab_inbox: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      doctor_critical_alerts: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      doctor_claim_lab_review: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
+      doctor_acknowledge_critical: {
+        Args: { p_alert_id: string };
+        Returns: Json;
+      };
+      doctor_release_lab_results: {
+        Args: { p_order_id: string; p_conclusion: string };
+        Returns: Json;
+      };
+      doctor_approve_lab_call: {
+        Args: { p_order_id: string };
+        Returns: Json;
+      };
+      patient_lab_portal: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      staff_lab_orders: {
+        Args: { p_ticket_code?: string | null };
+        Returns: Json;
+      };
     };
     Enums: {
-      app_role: "admin" | "doctor" | "staff" | "patient";
+      app_role: "admin" | "doctor" | "staff" | "patient" | "lab";
       appointment_status: "pending" | "confirmed" | "completed" | "cancelled" | "unassigned";
       pipeline_stage: "pending_intake" | "navigator_matched" | "confirmed" | "completed";
       visit_type: "in_person" | "telehealth";

@@ -13,6 +13,7 @@ export type IssuedTicket = {
   accountActivated: boolean;
   relationship: string;
   dependent: boolean;
+  scheduledVisitAt: string | null;
 };
 
 export class PaymentError extends Error {
@@ -37,11 +38,14 @@ function serviceClient() {
 }
 
 export function paymentConfig() {
+  const paybill = process.env["MPESA_SHORTCODE"]?.trim() || "247247";
   return {
     testPaymentsEnabled: testPaymentsEnabled(),
     mpesaConfigured: mpesaConfigured(),
     shillingsPerCredit: 50,
     rateLabel: "1 GR = 50 KSh",
+    paybillNumber: paybill,
+    paybillAccountHint: "Use the visit ticket (RA- or BS-) as the account number.",
   };
 }
 
@@ -114,5 +118,6 @@ export async function confirmTestVisitPayment(input: {
     accountActivated: row.account_activated === true,
     relationship: String(row.relationship ?? "myself"),
     dependent: row.dependent === true,
+    scheduledVisitAt: row.scheduled_visit_at ? String(row.scheduled_visit_at) : null,
   };
 }

@@ -105,6 +105,7 @@ function StaffReviews() {
               <h2 className="text-xl">Pending review</h2>
               <div className="flex gap-2">
                 <Link to="/staff/enrollment" className="inline-flex items-center rounded-full border border-primary px-4 py-2 text-sm text-primary hover:bg-surface">Patient enrollment</Link>
+                <Link to="/staff/lab-payments" className="inline-flex items-center rounded-full border border-primary px-4 py-2 text-sm text-primary hover:bg-surface">Lab payments</Link>
                 <Button variant="outlineNavy" size="pill" onClick={() => void load()}>
                   Refresh
                 </Button>

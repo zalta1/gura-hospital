@@ -59,12 +59,16 @@ select public._seed_user('22222222-2222-2222-2222-222222222222', 'priya.nair@gur
 select public._seed_user('33333333-3333-3333-3333-333333333333', 'doctor@gura.example', 'gura-demo-2026', 'Amara Velloso, MD', 'doctor');
 select public._seed_user('44444444-4444-4444-4444-444444444444', 'doctor2@gura.example', 'gura-demo-2026', 'Callum Whitfield, MD', 'doctor');
 select public._seed_user('66666666-6666-6666-6666-666666666666', 'amina.wanjiru@patient.example', 'GuraPatient2026!', 'Amina Wanjiru', 'patient');
+select public._seed_user('55555555-5555-5555-5555-555555555555', 'labtech@gura.example', 'gura-lab-demo', 'Wanjiku Otieno', 'lab');
+select public._seed_user('77777777-7777-7777-7777-777777777777', 'senior.lab@gura.example', 'gura-lab-senior', 'David Kipchoge', 'lab');
 
 update public.profiles set role = 'admin', full_name = 'Gura Admin' where id = '11111111-1111-1111-1111-111111111111';
 update public.profiles set role = 'staff', full_name = 'Priya Nair' where id = '22222222-2222-2222-2222-222222222222';
 update public.profiles set role = 'doctor', full_name = 'Amara Velloso, MD' where id = '33333333-3333-3333-3333-333333333333';
 update public.profiles set role = 'doctor', full_name = 'Callum Whitfield, MD' where id = '44444444-4444-4444-4444-444444444444';
 update public.profiles set role = 'patient', full_name = 'Amina Wanjiru' where id = '66666666-6666-6666-6666-666666666666';
+update public.profiles set role = 'lab', full_name = 'Wanjiku Otieno' where id = '55555555-5555-5555-5555-555555555555';
+update public.profiles set role = 'lab', full_name = 'David Kipchoge' where id = '77777777-7777-7777-7777-777777777777';
 
 -- Preserve the existing doctor seed details exactly as they were.
 insert into public.doctors (id, profile_id, name, specialty, office, phone, on_shift, slug, specialty_slug)
@@ -72,6 +76,20 @@ values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Dr. Amara Velloso, MD, FACC', 'Cardiology', 'Heart Center 3F', '(555) 210-4471', true, 'amara-velloso', 'cardiology-electrophysiology'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '44444444-4444-4444-4444-444444444444', 'Dr. Callum Whitfield, MD, FACP', 'Internal Medicine', 'Pavilion A 1F', '(555) 210-3301', true, 'callum-whitfield', 'primary-care')
 on conflict (id) do nothing;
+
+update public.doctors set department_code = 'cardiology', on_shift = true where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+update public.doctors set department_code = 'general-consultation', on_shift = true where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+
+insert into public.staff (id, profile_id, name, role_title, department, shift_schedule, lab_level)
+values
+  ('55555555-5555-5555-5555-555555555551', '55555555-5555-5555-5555-555555555555', 'Wanjiku Otieno', 'Lab Technician', 'Laboratory', 'Day', 'technician'),
+  ('77777777-7777-7777-7777-777777777771', '77777777-7777-7777-7777-777777777777', 'David Kipchoge', 'Senior Lab Technician', 'Laboratory', 'Day', 'senior')
+on conflict (id) do update
+  set profile_id = excluded.profile_id,
+      name = excluded.name,
+      role_title = excluded.role_title,
+      department = excluded.department,
+      lab_level = excluded.lab_level;
 
 with seed(ordinal, first_name, last_name, dob, doctor_slug) as (
   values

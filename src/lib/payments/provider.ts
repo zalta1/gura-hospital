@@ -97,6 +97,7 @@ export class MpesaPaymentProvider implements PaymentProvider {
     phone: string;
     amountKsh: number;
     accountReference: string;
+    transactionDesc?: string;
   }): Promise<{ checkoutRequestId: string }> {
     const consumerKey = mpesaEnv("MPESA_CONSUMER_KEY");
     const consumerSecret = mpesaEnv("MPESA_CONSUMER_SECRET");
@@ -141,7 +142,7 @@ export class MpesaPaymentProvider implements PaymentProvider {
         PhoneNumber: phone,
         CallBackURL: callbackUrl,
         AccountReference: input.accountReference.slice(0, 12),
-        TransactionDesc: "Gura Hospital visit",
+        TransactionDesc: input.transactionDesc?.slice(0, 13) || "Gura Hospital visit",
       }),
     });
     const stkBody = (await stkResponse.json().catch(() => ({}))) as {

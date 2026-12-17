@@ -6,6 +6,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Package,
+  FlaskConical,
   Receipt,
   Users,
   UserRound,
@@ -24,6 +25,7 @@ const adminNav = [
   { to: "/admin/patients", label: "Registered patients", icon: UserRound },
   { to: "/admin/staff", label: "Staff & Scheduling", icon: Users },
   { to: "/admin/billing", label: "Billing", icon: Receipt },
+  { to: "/admin/lab-prices", label: "Lab price list", icon: FlaskConical },
   { to: "/admin/inventory", label: "Inventory", icon: Package },
   { to: "/admin/audit", label: "Audit Log", icon: ClipboardList },
 ];

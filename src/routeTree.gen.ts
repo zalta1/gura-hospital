@@ -20,6 +20,7 @@ import { Route as EnrollRouteImport } from './routes/enroll'
 import { Route as FindADoctorRouteImport } from './routes/find-a-doctor'
 import { Route as ForPatientsRouteImport } from './routes/for-patients'
 import { Route as ForPhysiciansRouteImport } from './routes/for-physicians'
+import { Route as LabRouteImport } from './routes/lab'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PatientRouteImport } from './routes/patient'
 import { Route as PayVisitRouteImport } from './routes/pay-visit'
@@ -33,6 +34,7 @@ import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 import { Route as AdminDemoAccountsRouteImport } from './routes/admin.demo-accounts'
 import { Route as AdminEscalationsRouteImport } from './routes/admin.escalations'
 import { Route as AdminInventoryRouteImport } from './routes/admin.inventory'
+import { Route as AdminLabPricesRouteImport } from './routes/admin.lab-prices'
 import { Route as AdminPatientsRouteImport } from './routes/admin.patients'
 import { Route as AdminStaffRouteImport } from './routes/admin.staff'
 import { Route as ApiSlotsRouteImport } from './routes/api.slots'
@@ -40,6 +42,8 @@ import { Route as DoctorIndexRouteImport } from './routes/doctor.index'
 import { Route as DoctorAvailabilityRouteImport } from './routes/doctor.availability'
 import { Route as DoctorFollowupsRouteImport } from './routes/doctor.followups'
 import { Route as DoctorQueueRouteImport } from './routes/doctor.queue'
+import { Route as DoctorResultsRouteImport } from './routes/doctor.results'
+import { Route as LabIndexRouteImport } from './routes/lab.index'
 import { Route as PatientIndexRouteImport } from './routes/patient.index'
 import { Route as PatientAppointmentsRouteImport } from './routes/patient.appointments'
 import { Route as PatientBillingRouteImport } from './routes/patient.billing'
@@ -56,6 +60,7 @@ import { Route as PatientVideoRouteImport } from './routes/patient.video'
 import { Route as SpecialtiesIndexRouteImport } from './routes/specialties.index'
 import { Route as SpecialtiesSlugRouteImport } from './routes/specialties.$slug'
 import { Route as StaffEnrollmentRouteImport } from './routes/staff.enrollment'
+import { Route as StaffLabPaymentsRouteImport } from './routes/staff.lab-payments'
 import { Route as StaffReviewsRouteImport } from './routes/staff.reviews'
 import { Route as ApiAdminPatientsRouteImport } from './routes/api.admin.patients'
 import { Route as ApiAuthPatientCodeRouteImport } from './routes/api.auth.patient-code'
@@ -66,9 +71,14 @@ import { Route as ApiDoctorAvailabilityRouteImport } from './routes/api.doctor.a
 import { Route as ApiDoctorBlocksRouteImport } from './routes/api.doctor.blocks'
 import { Route as ApiElevenlabsSignedUrlRouteImport } from './routes/api.elevenlabs.signed-url'
 import { Route as ApiEnrollmentSendCodeRouteImport } from './routes/api.enrollment.send-code'
+import { Route as ApiLabNotifyRouteImport } from './routes/api.lab.notify'
 import { Route as ApiNotificationsSendGmailRouteImport } from './routes/api.notifications.send-gmail'
 import { Route as ApiPaymentsConfigRouteImport } from './routes/api.payments.config'
 import { Route as ApiPaymentsConfirmRouteImport } from './routes/api.payments.confirm'
+import { Route as ApiPaymentsLabConfirmRouteImport } from './routes/api.payments.lab-confirm'
+import { Route as ApiPaymentsLabPaybillRouteImport } from './routes/api.payments.lab-paybill'
+import { Route as ApiPaymentsLabStkRouteImport } from './routes/api.payments.lab-stk'
+import { Route as ApiPaymentsMpesaLabCallbackRouteImport } from './routes/api.payments.mpesa-lab-callback'
 import { Route as ApiQueueCallRouteImport } from './routes/api.queue.call'
 import { Route as ApiSimulatorSmsRouteImport } from './routes/api.simulator.sms'
 import { Route as ApiTwilioColdCallRouteImport } from './routes/api.twilio.cold-call'
@@ -136,6 +146,11 @@ const ForPhysiciansRoute = ForPhysiciansRouteImport.update({
   path: '/for-physicians',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -201,6 +216,11 @@ const AdminInventoryRoute = AdminInventoryRouteImport.update({
   path: '/inventory',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLabPricesRoute = AdminLabPricesRouteImport.update({
+  id: '/lab-prices',
+  path: '/lab-prices',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPatientsRoute = AdminPatientsRouteImport.update({
   id: '/patients',
   path: '/patients',
@@ -235,6 +255,16 @@ const DoctorQueueRoute = DoctorQueueRouteImport.update({
   id: '/queue',
   path: '/queue',
   getParentRoute: () => DoctorRoute,
+} as any)
+const DoctorResultsRoute = DoctorResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => DoctorRoute,
+} as any)
+const LabIndexRoute = LabIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabRoute,
 } as any)
 const PatientIndexRoute = PatientIndexRouteImport.update({
   id: '/',
@@ -316,6 +346,11 @@ const StaffEnrollmentRoute = StaffEnrollmentRouteImport.update({
   path: '/staff/enrollment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffLabPaymentsRoute = StaffLabPaymentsRouteImport.update({
+  id: '/staff/lab-payments',
+  path: '/staff/lab-payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffReviewsRoute = StaffReviewsRouteImport.update({
   id: '/staff/reviews',
   path: '/staff/reviews',
@@ -366,6 +401,11 @@ const ApiEnrollmentSendCodeRoute = ApiEnrollmentSendCodeRouteImport.update({
   path: '/api/enrollment/send-code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLabNotifyRoute = ApiLabNotifyRouteImport.update({
+  id: '/api/lab/notify',
+  path: '/api/lab/notify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNotificationsSendGmailRoute =
   ApiNotificationsSendGmailRouteImport.update({
     id: '/api/notifications/send-gmail',
@@ -382,6 +422,27 @@ const ApiPaymentsConfirmRoute = ApiPaymentsConfirmRouteImport.update({
   path: '/api/payments/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsLabConfirmRoute = ApiPaymentsLabConfirmRouteImport.update({
+  id: '/api/payments/lab-confirm',
+  path: '/api/payments/lab-confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsLabPaybillRoute = ApiPaymentsLabPaybillRouteImport.update({
+  id: '/api/payments/lab-paybill',
+  path: '/api/payments/lab-paybill',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsLabStkRoute = ApiPaymentsLabStkRouteImport.update({
+  id: '/api/payments/lab-stk',
+  path: '/api/payments/lab-stk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsMpesaLabCallbackRoute =
+  ApiPaymentsMpesaLabCallbackRouteImport.update({
+    id: '/api/payments/mpesa-lab-callback',
+    path: '/api/payments/mpesa-lab-callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiQueueCallRoute = ApiQueueCallRouteImport.update({
   id: '/api/queue/call',
   path: '/api/queue/call',
@@ -454,6 +515,7 @@ export interface FileRoutesByFullPath {
   '/find-a-doctor': typeof FindADoctorRoute
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
+  '/lab': typeof LabRouteWithChildren
   '/login': typeof LoginRoute
   '/patient': typeof PatientRouteWithChildren
   '/pay-visit': typeof PayVisitRoute
@@ -466,12 +528,14 @@ export interface FileRoutesByFullPath {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/lab-prices': typeof AdminLabPricesRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/doctor/queue': typeof DoctorQueueRoute
+  '/doctor/results': typeof DoctorResultsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
   '/patient/doctors': typeof PatientDoctorsRoute
@@ -486,9 +550,11 @@ export interface FileRoutesByFullPath {
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
   '/staff/enrollment': typeof StaffEnrollmentRoute
+  '/staff/lab-payments': typeof StaffLabPaymentsRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin/': typeof AdminIndexRoute
   '/doctor/': typeof DoctorIndexRoute
+  '/lab/': typeof LabIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
@@ -500,9 +566,14 @@ export interface FileRoutesByFullPath {
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
+  '/api/lab/notify': typeof ApiLabNotifyRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/payments/config': typeof ApiPaymentsConfigRoute
   '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/payments/lab-confirm': typeof ApiPaymentsLabConfirmRoute
+  '/api/payments/lab-paybill': typeof ApiPaymentsLabPaybillRoute
+  '/api/payments/lab-stk': typeof ApiPaymentsLabStkRoute
+  '/api/payments/mpesa-lab-callback': typeof ApiPaymentsMpesaLabCallbackRoute
   '/api/queue/call': typeof ApiQueueCallRoute
   '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
@@ -536,12 +607,14 @@ export interface FileRoutesByTo {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/lab-prices': typeof AdminLabPricesRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/doctor/queue': typeof DoctorQueueRoute
+  '/doctor/results': typeof DoctorResultsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
   '/patient/doctors': typeof PatientDoctorsRoute
@@ -556,9 +629,11 @@ export interface FileRoutesByTo {
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
   '/staff/enrollment': typeof StaffEnrollmentRoute
+  '/staff/lab-payments': typeof StaffLabPaymentsRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin': typeof AdminIndexRoute
   '/doctor': typeof DoctorIndexRoute
+  '/lab': typeof LabIndexRoute
   '/patient': typeof PatientIndexRoute
   '/specialties': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
@@ -570,9 +645,14 @@ export interface FileRoutesByTo {
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
+  '/api/lab/notify': typeof ApiLabNotifyRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/payments/config': typeof ApiPaymentsConfigRoute
   '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/payments/lab-confirm': typeof ApiPaymentsLabConfirmRoute
+  '/api/payments/lab-paybill': typeof ApiPaymentsLabPaybillRoute
+  '/api/payments/lab-stk': typeof ApiPaymentsLabStkRoute
+  '/api/payments/mpesa-lab-callback': typeof ApiPaymentsMpesaLabCallbackRoute
   '/api/queue/call': typeof ApiQueueCallRoute
   '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
@@ -598,6 +678,7 @@ export interface FileRoutesById {
   '/find-a-doctor': typeof FindADoctorRoute
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
+  '/lab': typeof LabRouteWithChildren
   '/login': typeof LoginRoute
   '/patient': typeof PatientRouteWithChildren
   '/pay-visit': typeof PayVisitRoute
@@ -610,12 +691,14 @@ export interface FileRoutesById {
   '/admin/demo-accounts': typeof AdminDemoAccountsRoute
   '/admin/escalations': typeof AdminEscalationsRoute
   '/admin/inventory': typeof AdminInventoryRoute
+  '/admin/lab-prices': typeof AdminLabPricesRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/api/slots': typeof ApiSlotsRoute
   '/doctor/availability': typeof DoctorAvailabilityRoute
   '/doctor/followups': typeof DoctorFollowupsRoute
   '/doctor/queue': typeof DoctorQueueRoute
+  '/doctor/results': typeof DoctorResultsRoute
   '/patient/appointments': typeof PatientAppointmentsRoute
   '/patient/billing': typeof PatientBillingRoute
   '/patient/doctors': typeof PatientDoctorsRoute
@@ -630,9 +713,11 @@ export interface FileRoutesById {
   '/patient/video': typeof PatientVideoRoute
   '/specialties/$slug': typeof SpecialtiesSlugRoute
   '/staff/enrollment': typeof StaffEnrollmentRoute
+  '/staff/lab-payments': typeof StaffLabPaymentsRoute
   '/staff/reviews': typeof StaffReviewsRoute
   '/admin/': typeof AdminIndexRoute
   '/doctor/': typeof DoctorIndexRoute
+  '/lab/': typeof LabIndexRoute
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
@@ -644,9 +729,14 @@ export interface FileRoutesById {
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
+  '/api/lab/notify': typeof ApiLabNotifyRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
   '/api/payments/config': typeof ApiPaymentsConfigRoute
   '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/payments/lab-confirm': typeof ApiPaymentsLabConfirmRoute
+  '/api/payments/lab-paybill': typeof ApiPaymentsLabPaybillRoute
+  '/api/payments/lab-stk': typeof ApiPaymentsLabStkRoute
+  '/api/payments/mpesa-lab-callback': typeof ApiPaymentsMpesaLabCallbackRoute
   '/api/queue/call': typeof ApiQueueCallRoute
   '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
@@ -673,6 +763,7 @@ export interface FileRouteTypes {
     | '/find-a-doctor'
     | '/for-patients'
     | '/for-physicians'
+    | '/lab'
     | '/login'
     | '/patient'
     | '/pay-visit'
@@ -685,12 +776,14 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/lab-prices'
     | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
     | '/doctor/followups'
     | '/doctor/queue'
+    | '/doctor/results'
     | '/patient/appointments'
     | '/patient/billing'
     | '/patient/doctors'
@@ -705,9 +798,11 @@ export interface FileRouteTypes {
     | '/patient/video'
     | '/specialties/$slug'
     | '/staff/enrollment'
+    | '/staff/lab-payments'
     | '/staff/reviews'
     | '/admin/'
     | '/doctor/'
+    | '/lab/'
     | '/patient/'
     | '/specialties/'
     | '/api/admin/patients'
@@ -719,9 +814,14 @@ export interface FileRouteTypes {
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
+    | '/api/lab/notify'
     | '/api/notifications/send-gmail'
     | '/api/payments/config'
     | '/api/payments/confirm'
+    | '/api/payments/lab-confirm'
+    | '/api/payments/lab-paybill'
+    | '/api/payments/lab-stk'
+    | '/api/payments/mpesa-lab-callback'
     | '/api/queue/call'
     | '/api/simulator/sms'
     | '/api/twilio/cold-call'
@@ -755,12 +855,14 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/lab-prices'
     | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
     | '/doctor/followups'
     | '/doctor/queue'
+    | '/doctor/results'
     | '/patient/appointments'
     | '/patient/billing'
     | '/patient/doctors'
@@ -775,9 +877,11 @@ export interface FileRouteTypes {
     | '/patient/video'
     | '/specialties/$slug'
     | '/staff/enrollment'
+    | '/staff/lab-payments'
     | '/staff/reviews'
     | '/admin'
     | '/doctor'
+    | '/lab'
     | '/patient'
     | '/specialties'
     | '/api/admin/patients'
@@ -789,9 +893,14 @@ export interface FileRouteTypes {
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
+    | '/api/lab/notify'
     | '/api/notifications/send-gmail'
     | '/api/payments/config'
     | '/api/payments/confirm'
+    | '/api/payments/lab-confirm'
+    | '/api/payments/lab-paybill'
+    | '/api/payments/lab-stk'
+    | '/api/payments/mpesa-lab-callback'
     | '/api/queue/call'
     | '/api/simulator/sms'
     | '/api/twilio/cold-call'
@@ -816,6 +925,7 @@ export interface FileRouteTypes {
     | '/find-a-doctor'
     | '/for-patients'
     | '/for-physicians'
+    | '/lab'
     | '/login'
     | '/patient'
     | '/pay-visit'
@@ -828,12 +938,14 @@ export interface FileRouteTypes {
     | '/admin/demo-accounts'
     | '/admin/escalations'
     | '/admin/inventory'
+    | '/admin/lab-prices'
     | '/admin/patients'
     | '/admin/staff'
     | '/api/slots'
     | '/doctor/availability'
     | '/doctor/followups'
     | '/doctor/queue'
+    | '/doctor/results'
     | '/patient/appointments'
     | '/patient/billing'
     | '/patient/doctors'
@@ -848,9 +960,11 @@ export interface FileRouteTypes {
     | '/patient/video'
     | '/specialties/$slug'
     | '/staff/enrollment'
+    | '/staff/lab-payments'
     | '/staff/reviews'
     | '/admin/'
     | '/doctor/'
+    | '/lab/'
     | '/patient/'
     | '/specialties/'
     | '/api/admin/patients'
@@ -862,9 +976,14 @@ export interface FileRouteTypes {
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
+    | '/api/lab/notify'
     | '/api/notifications/send-gmail'
     | '/api/payments/config'
     | '/api/payments/confirm'
+    | '/api/payments/lab-confirm'
+    | '/api/payments/lab-paybill'
+    | '/api/payments/lab-stk'
+    | '/api/payments/mpesa-lab-callback'
     | '/api/queue/call'
     | '/api/simulator/sms'
     | '/api/twilio/cold-call'
@@ -890,6 +1009,7 @@ export interface RootRouteChildren {
   FindADoctorRoute: typeof FindADoctorRoute
   ForPatientsRoute: typeof ForPatientsRoute
   ForPhysiciansRoute: typeof ForPhysiciansRoute
+  LabRoute: typeof LabRouteWithChildren
   LoginRoute: typeof LoginRoute
   PatientRoute: typeof PatientRouteWithChildren
   PayVisitRoute: typeof PayVisitRoute
@@ -898,6 +1018,7 @@ export interface RootRouteChildren {
   ApiSlotsRoute: typeof ApiSlotsRoute
   SpecialtiesSlugRoute: typeof SpecialtiesSlugRoute
   StaffEnrollmentRoute: typeof StaffEnrollmentRoute
+  StaffLabPaymentsRoute: typeof StaffLabPaymentsRoute
   StaffReviewsRoute: typeof StaffReviewsRoute
   SpecialtiesIndexRoute: typeof SpecialtiesIndexRoute
   ApiAdminPatientsRoute: typeof ApiAdminPatientsRoute
@@ -909,9 +1030,14 @@ export interface RootRouteChildren {
   ApiDoctorBlocksRoute: typeof ApiDoctorBlocksRoute
   ApiElevenlabsSignedUrlRoute: typeof ApiElevenlabsSignedUrlRoute
   ApiEnrollmentSendCodeRoute: typeof ApiEnrollmentSendCodeRoute
+  ApiLabNotifyRoute: typeof ApiLabNotifyRoute
   ApiNotificationsSendGmailRoute: typeof ApiNotificationsSendGmailRoute
   ApiPaymentsConfigRoute: typeof ApiPaymentsConfigRoute
   ApiPaymentsConfirmRoute: typeof ApiPaymentsConfirmRoute
+  ApiPaymentsLabConfirmRoute: typeof ApiPaymentsLabConfirmRoute
+  ApiPaymentsLabPaybillRoute: typeof ApiPaymentsLabPaybillRoute
+  ApiPaymentsLabStkRoute: typeof ApiPaymentsLabStkRoute
+  ApiPaymentsMpesaLabCallbackRoute: typeof ApiPaymentsMpesaLabCallbackRoute
   ApiQueueCallRoute: typeof ApiQueueCallRoute
   ApiSimulatorSmsRoute: typeof ApiSimulatorSmsRoute
   ApiTwilioColdCallRoute: typeof ApiTwilioColdCallRoute
@@ -998,6 +1124,13 @@ declare module '@tanstack/react-router' {
       path: '/for-physicians'
       fullPath: '/for-physicians'
       preLoaderRoute: typeof ForPhysiciansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1091,6 +1224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInventoryRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/lab-prices': {
+      id: '/admin/lab-prices'
+      path: '/lab-prices'
+      fullPath: '/admin/lab-prices'
+      preLoaderRoute: typeof AdminLabPricesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/patients': {
       id: '/admin/patients'
       path: '/patients'
@@ -1139,6 +1279,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/doctor/queue'
       preLoaderRoute: typeof DoctorQueueRouteImport
       parentRoute: typeof DoctorRoute
+    }
+    '/doctor/results': {
+      id: '/doctor/results'
+      path: '/results'
+      fullPath: '/doctor/results'
+      preLoaderRoute: typeof DoctorResultsRouteImport
+      parentRoute: typeof DoctorRoute
+    }
+    '/lab/': {
+      id: '/lab/'
+      path: '/'
+      fullPath: '/lab/'
+      preLoaderRoute: typeof LabIndexRouteImport
+      parentRoute: typeof LabRoute
     }
     '/patient/': {
       id: '/patient/'
@@ -1252,6 +1406,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffEnrollmentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff/lab-payments': {
+      id: '/staff/lab-payments'
+      path: '/staff/lab-payments'
+      fullPath: '/staff/lab-payments'
+      preLoaderRoute: typeof StaffLabPaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff/reviews': {
       id: '/staff/reviews'
       path: '/staff/reviews'
@@ -1322,6 +1483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEnrollmentSendCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lab/notify': {
+      id: '/api/lab/notify'
+      path: '/api/lab/notify'
+      fullPath: '/api/lab/notify'
+      preLoaderRoute: typeof ApiLabNotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/notifications/send-gmail': {
       id: '/api/notifications/send-gmail'
       path: '/api/notifications/send-gmail'
@@ -1341,6 +1509,34 @@ declare module '@tanstack/react-router' {
       path: '/api/payments/confirm'
       fullPath: '/api/payments/confirm'
       preLoaderRoute: typeof ApiPaymentsConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/lab-confirm': {
+      id: '/api/payments/lab-confirm'
+      path: '/api/payments/lab-confirm'
+      fullPath: '/api/payments/lab-confirm'
+      preLoaderRoute: typeof ApiPaymentsLabConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/lab-paybill': {
+      id: '/api/payments/lab-paybill'
+      path: '/api/payments/lab-paybill'
+      fullPath: '/api/payments/lab-paybill'
+      preLoaderRoute: typeof ApiPaymentsLabPaybillRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/lab-stk': {
+      id: '/api/payments/lab-stk'
+      path: '/api/payments/lab-stk'
+      fullPath: '/api/payments/lab-stk'
+      preLoaderRoute: typeof ApiPaymentsLabStkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/mpesa-lab-callback': {
+      id: '/api/payments/mpesa-lab-callback'
+      path: '/api/payments/mpesa-lab-callback'
+      fullPath: '/api/payments/mpesa-lab-callback'
+      preLoaderRoute: typeof ApiPaymentsMpesaLabCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/queue/call': {
@@ -1431,6 +1627,7 @@ interface AdminRouteChildren {
   AdminDemoAccountsRoute: typeof AdminDemoAccountsRoute
   AdminEscalationsRoute: typeof AdminEscalationsRoute
   AdminInventoryRoute: typeof AdminInventoryRoute
+  AdminLabPricesRoute: typeof AdminLabPricesRoute
   AdminPatientsRoute: typeof AdminPatientsRoute
   AdminStaffRoute: typeof AdminStaffRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1444,6 +1641,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDemoAccountsRoute: AdminDemoAccountsRoute,
   AdminEscalationsRoute: AdminEscalationsRoute,
   AdminInventoryRoute: AdminInventoryRoute,
+  AdminLabPricesRoute: AdminLabPricesRoute,
   AdminPatientsRoute: AdminPatientsRoute,
   AdminStaffRoute: AdminStaffRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -1472,6 +1670,7 @@ interface DoctorRouteChildren {
   DoctorAvailabilityRoute: typeof DoctorAvailabilityRoute
   DoctorFollowupsRoute: typeof DoctorFollowupsRoute
   DoctorQueueRoute: typeof DoctorQueueRoute
+  DoctorResultsRoute: typeof DoctorResultsRoute
   DoctorIndexRoute: typeof DoctorIndexRoute
   DoctorPatientsPatientIdRoute: typeof DoctorPatientsPatientIdRouteWithChildren
 }
@@ -1480,12 +1679,23 @@ const DoctorRouteChildren: DoctorRouteChildren = {
   DoctorAvailabilityRoute: DoctorAvailabilityRoute,
   DoctorFollowupsRoute: DoctorFollowupsRoute,
   DoctorQueueRoute: DoctorQueueRoute,
+  DoctorResultsRoute: DoctorResultsRoute,
   DoctorIndexRoute: DoctorIndexRoute,
   DoctorPatientsPatientIdRoute: DoctorPatientsPatientIdRouteWithChildren,
 }
 
 const DoctorRouteWithChildren =
   DoctorRoute._addFileChildren(DoctorRouteChildren)
+
+interface LabRouteChildren {
+  LabIndexRoute: typeof LabIndexRoute
+}
+
+const LabRouteChildren: LabRouteChildren = {
+  LabIndexRoute: LabIndexRoute,
+}
+
+const LabRouteWithChildren = LabRoute._addFileChildren(LabRouteChildren)
 
 interface PatientRouteChildren {
   PatientAppointmentsRoute: typeof PatientAppointmentsRoute
@@ -1545,6 +1755,7 @@ const rootRouteChildren: RootRouteChildren = {
   FindADoctorRoute: FindADoctorRoute,
   ForPatientsRoute: ForPatientsRoute,
   ForPhysiciansRoute: ForPhysiciansRoute,
+  LabRoute: LabRouteWithChildren,
   LoginRoute: LoginRoute,
   PatientRoute: PatientRouteWithChildren,
   PayVisitRoute: PayVisitRoute,
@@ -1553,6 +1764,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSlotsRoute: ApiSlotsRoute,
   SpecialtiesSlugRoute: SpecialtiesSlugRoute,
   StaffEnrollmentRoute: StaffEnrollmentRoute,
+  StaffLabPaymentsRoute: StaffLabPaymentsRoute,
   StaffReviewsRoute: StaffReviewsRoute,
   SpecialtiesIndexRoute: SpecialtiesIndexRoute,
   ApiAdminPatientsRoute: ApiAdminPatientsRoute,
@@ -1564,9 +1776,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDoctorBlocksRoute: ApiDoctorBlocksRoute,
   ApiElevenlabsSignedUrlRoute: ApiElevenlabsSignedUrlRoute,
   ApiEnrollmentSendCodeRoute: ApiEnrollmentSendCodeRoute,
+  ApiLabNotifyRoute: ApiLabNotifyRoute,
   ApiNotificationsSendGmailRoute: ApiNotificationsSendGmailRoute,
   ApiPaymentsConfigRoute: ApiPaymentsConfigRoute,
   ApiPaymentsConfirmRoute: ApiPaymentsConfirmRoute,
+  ApiPaymentsLabConfirmRoute: ApiPaymentsLabConfirmRoute,
+  ApiPaymentsLabPaybillRoute: ApiPaymentsLabPaybillRoute,
+  ApiPaymentsLabStkRoute: ApiPaymentsLabStkRoute,
+  ApiPaymentsMpesaLabCallbackRoute: ApiPaymentsMpesaLabCallbackRoute,
   ApiQueueCallRoute: ApiQueueCallRoute,
   ApiSimulatorSmsRoute: ApiSimulatorSmsRoute,
   ApiTwilioColdCallRoute: ApiTwilioColdCallRoute,
