@@ -95,7 +95,7 @@ function Home() {
           </ScrollReveal>
           <ScrollReveal className="mt-9 flex flex-wrap gap-3" delay={280}>
             <Button asChild size="pillLg" variant="gold">
-              <Link to="/book-appointment">Request an Appointment</Link>
+              <Link to="/pay-visit">Pay for a visit</Link>
             </Button>
             <Button asChild size="pillLg" variant="outlineLight">
               <Link to="/find-a-doctor">Find a Doctor</Link>

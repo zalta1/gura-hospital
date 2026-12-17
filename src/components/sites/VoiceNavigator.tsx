@@ -325,7 +325,12 @@ function VoiceNavigatorSession({
 
         let signedUrl: string | undefined;
         try {
-          const res = await fetch("/api/elevenlabs/signed-url");
+          const { supabase } = await import("@/integrations/supabase/client");
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData.session?.access_token;
+          const res = await fetch("/api/elevenlabs/signed-url", {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
           const body = (await res.json()) as {
             signed_url?: string;
             error?: string;

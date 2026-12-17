@@ -1,4 +1,5 @@
 import type { SendGmailNotificationInput } from "@/lib/notifications/gmail-types";
+import { sessionAuthorization } from "@/lib/portal/session-header";
 import type { SendNotificationEmailResult } from "@/lib/mail";
 
 export type ClientGmailResult =
@@ -13,7 +14,7 @@ export async function requestGmailNotification(
   try {
     res = await fetch("/api/notifications/send-gmail", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await sessionAuthorization()) },
       body: JSON.stringify(input),
     });
   } catch {

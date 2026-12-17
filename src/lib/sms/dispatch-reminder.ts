@@ -1,3 +1,5 @@
+import { sessionAuthorization } from "@/lib/portal/session-header";
+
 export type SmsDispatchSuccess = {
   ok: true;
   sid: string;
@@ -28,7 +30,7 @@ export async function dispatchSmsReminder(input: {
   try {
     res = await fetch("/api/twilio/send-sms", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await sessionAuthorization()) },
       body: JSON.stringify({
         reminderId: input.reminderId,
         patientId: input.patientId,

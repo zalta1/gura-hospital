@@ -1,0 +1,61 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export type VisitTariff = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  amount_ksh: number;
+};
+
+export type StartedCheckout = {
+  paymentId: string;
+  clientSecret: string;
+  amountKsh: number;
+  tariffName: string;
+};
+
+export async function listVisitTariffs(): Promise<VisitTariff[]> {
+  const { data, error } = await supabase
+    .from("visit_tariffs")
+    .select("id, code, name, description, amount_ksh")
+    .eq("active", true)
+    .order("amount_ksh");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as VisitTariff[];
+}
+
+export async function beginVisitCheckout(input: {
+  tariffId: string;
+  phone: string;
+  nationalId: string;
+  checkoutCode?: string;
+}): Promise<StartedCheckout> {
+  const { data, error } = await supabase.rpc("begin_visit_checkout", {
+    p_tariff_id: input.tariffId,
+    p_phone: input.phone,
+    p_national_id: input.nationalId,
+    p_checkout_code: input.checkoutCode?.trim() ? input.checkoutCode.trim() : null,
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.payment_id || !row.client_secret) {
+    throw new Error("Checkout did not start.");
+  }
+  return {
+    paymentId: row.payment_id,
+    clientSecret: row.client_secret,
+    amountKsh: row.amount_ksh,
+    tariffName: row.tariff_name,
+  };
+}
+
+export async function issueVisitCheckoutCode(patientId: string): Promise<{ code: string; expiresAt: string }> {
+  const { data, error } = await supabase.rpc("issue_visit_checkout_code", {
+    p_patient_id: patientId,
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.checkout_code || !row.expires_at) throw new Error("Could not issue a visit code.");
+  return { code: row.checkout_code, expiresAt: row.expires_at };
+}

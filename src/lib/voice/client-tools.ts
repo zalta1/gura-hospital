@@ -2,22 +2,16 @@
  * TEMPORARY client-side ElevenLabs tool implementations for local development.
  *
  * These run in the browser with the existing Supabase anon key. Safety depends
- * entirely on RLS (and on security-definer RPCs such as submit_booking).
+ * on RLS. Public email booking is closed: book_appointment does not write a
+ * chart or an appointment. Patients pay for a visit ticket at /pay-visit.
  *
- * Migrate book_appointment and flag_emergency to Server Tool webhooks behind a
- * service-role key once this site has a public URL. Do not keep PHI-writing
- * tools on the client in production.
- *
- * RPC mismatch (do not change submit_booking without asking):
- * - Dashboard tool fields `doctor_id` + `slot` are NOT arguments on
- *   public.submit_booking. That RPC takes p_doctor_slug (not a UUID) and always
- *   inserts appointments.datetime = now(). We map doctor_id → slug and append
- *   the requested slot onto p_reason so navigators can still see it.
+ * Migrate flag_emergency to a Server Tool webhook behind a service-role key
+ * once this site has a public URL. Do not keep PHI-writing tools on the client
+ * in production.
  */
 
 import { supabase } from "@/integrations/supabase/client";
 import { physicians, specialtyGroups } from "@/lib/hospital-data";
-import { submitBooking } from "@/lib/portal/booking";
 import { isLocalPortalDemo, doctorIdForSlug } from "@/lib/portal/local-demo";
 import { fetchAppointments, flagVoiceEmergency } from "@/lib/portal/local-store";
 import {
@@ -162,85 +156,17 @@ function incompleteIntakeResponse(record: IntakeRecord) {
   });
 }
 
-function voiceIntakeEmail(phone: string, existing?: string) {
-  const given = existing?.trim() ?? "";
-  if (given.includes("@") && given.includes(".")) return given.toLowerCase();
-  const digits = phone.replace(/\D/g, "").slice(-11);
-  return `voice.${digits || "unknown"}@intake.gura.hospital`;
-}
-
 async function bookAppointment(
-  params: Record<string, unknown>,
-  sessionId: string,
-  extras: { doctorSlug?: string; onBookingSuccess?: (() => void) | undefined },
+  _params: Record<string, unknown>,
+  _sessionId: string,
+  _extras: { doctorSlug?: string; onBookingSuccess?: (() => void) | undefined },
 ) {
-  const record = patchIntakeSession(sessionId, intakePatchFromParams(params));
-  const fullName = record.full_name ?? "";
-  const phone = record.phone ?? "";
-  const doctorId = str(params, "doctor_id", "doctorId", "doctor_slug") || extras.doctorSlug || "";
-  const slot = str(params, "slot", "appointment_time", "datetime");
-  const reason = record.reason ?? "";
-  const insurance = record.insurance ?? "";
-  const dob = record.date_of_birth ?? "";
-  const preferredSpecialty = record.specialty ?? "";
-  const visitPreference = record.visit_preference || "in-person";
-  const clinical =
-    record.clinical_followup && record.clinical_followup !== "not_needed"
-      ? record.clinical_followup
-      : "";
-
-  const doctorSlug = resolveDoctorSlug(doctorId);
-  const physician = doctorSlug ? physicianBySlug(doctorSlug) : null;
-  const email = voiceIntakeEmail(phone, record.email);
-
-  const missing: string[] = [];
-  if (fullName.trim().length < 2) missing.push("full_name");
-  if (!/\d{7,}/.test(phone)) missing.push("phone");
-  if (reason.trim().length < 2) missing.push("reason");
-  if (!doctorSlug) missing.push("doctor_id");
-  if (!slot) missing.push("slot");
-  if (missing.length) {
-    return asJson({
-      success: false,
-      error: "Need the remaining booking details before filing the request. Do not end the call.",
-      missing,
-      ask_next: `Ask about ${missing.join(" then ")}, one question at a time.`,
-    });
-  }
-
-  const combinedReason =
-    [reason.trim(), clinical ? `Symptom details: ${clinical}` : ""]
-      .filter(Boolean)
-      .join(" ")
-      .trim() || "Voice navigator appointment request";
-
-  try {
-    const appointmentId = await submitBooking({
-      fullName,
-      email,
-      phone,
-      dob,
-      insurance,
-      reason: combinedReason,
-      preferredSpecialty: preferredSpecialty || physician?.specialty || "",
-      visitPreference,
-      doctorSlug,
-      startsAt: slot,
-    });
-
-    extras.onBookingSuccess?.();
-    const who = physician ? `${physician.name}, ${physician.credentials}` : "the next available specialist";
-    return asJson({
-      success: true,
-      appointment_id: appointmentId,
-      confirmation: `Request received for ${fullName} to see ${who} at ${slot}. The doctor will see a pending intake, and staff will confirm the visit. This is not a confirmed appointment yet.`,
-    });
-  } catch (err) {
-    return asJson({
-      success: false,
-      error: err instanceof Error ? err.message : "Booking could not be saved.",
-    });
-  }
+  return asJson({
+    success: false,
+    error:
+      "Public booking by email is closed. Ask the patient to sign in at the hospital portal, or to use a one-time code from reception, then pay for a visit ticket. Nothing was saved.",
+    pay_path: "/pay-visit",
+  });
 }
 
 async function checkAvailability(params: Record<string, unknown>) {

@@ -1,3 +1,4 @@
+import { sessionAuthorization } from "@/lib/portal/session-header";
 import type { ReminderJob, ReminderOutboundChannel } from "@/lib/twilio/reminder-job-types";
 
 export type { ReminderJob, ReminderOutboundChannel } from "@/lib/twilio/reminder-job-types";
@@ -20,7 +21,7 @@ export async function scheduleOutboundReminder(input: {
   try {
     res = await fetch("/api/twilio/schedule-reminder", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await sessionAuthorization()) },
       body: JSON.stringify(input),
     });
   } catch {
@@ -54,7 +55,8 @@ export async function fetchReminderJob(input: {
 
   let res: Response;
   try {
-    res = await fetch(`/api/twilio/reminder-job?${params.toString()}`);
+    const auth = await sessionAuthorization();
+    res = await fetch(`/api/twilio/reminder-job?${params.toString()}`, { headers: auth });
   } catch {
     return { ok: false, error: "Could not reach the reminder job API.", httpStatus: 0 };
   }

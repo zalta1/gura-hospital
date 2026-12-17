@@ -120,4 +120,17 @@ from patient_rows
 on conflict (id) do update
   set profile_id = coalesce(public.patients.profile_id, excluded.profile_id);
 
+-- Local demo only. Amina Wanjiru's chart phone is +254701007919.
+-- The national ID 30000001 is synthetic and is stored as a salted hash.
+insert into public.patient_identity_verifications (patient_id, national_id_hash, updated_by)
+values (
+  '20000000-0000-0000-0000-000000000001',
+  extensions.crypt('30000001', extensions.gen_salt('bf', 12)),
+  '66666666-6666-6666-6666-666666666666'
+)
+on conflict (patient_id) do update
+  set national_id_hash = excluded.national_id_hash,
+      updated_at = now(),
+      updated_by = excluded.updated_by;
+
 drop function if exists public._seed_user(uuid, text, text, text, public.app_role);

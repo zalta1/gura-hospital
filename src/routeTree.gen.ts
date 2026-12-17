@@ -21,6 +21,7 @@ import { Route as ForPatientsRouteImport } from './routes/for-patients'
 import { Route as ForPhysiciansRouteImport } from './routes/for-physicians'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PatientRouteImport } from './routes/patient'
+import { Route as PayVisitRouteImport } from './routes/pay-visit'
 import { Route as ProgramsServicesRouteImport } from './routes/programs-services'
 import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -55,17 +56,23 @@ import { Route as SpecialtiesSlugRouteImport } from './routes/specialties.$slug'
 import { Route as StaffEnrollmentRouteImport } from './routes/staff.enrollment'
 import { Route as StaffReviewsRouteImport } from './routes/staff.reviews'
 import { Route as ApiAdminPatientsRouteImport } from './routes/api.admin.patients'
+import { Route as ApiAuthPatientCodeRouteImport } from './routes/api.auth.patient-code'
+import { Route as ApiAuthPatientPasswordRouteImport } from './routes/api.auth.patient-password'
 import { Route as ApiDoctorAvailabilityRouteImport } from './routes/api.doctor.availability'
 import { Route as ApiDoctorBlocksRouteImport } from './routes/api.doctor.blocks'
 import { Route as ApiElevenlabsSignedUrlRouteImport } from './routes/api.elevenlabs.signed-url'
 import { Route as ApiEnrollmentSendCodeRouteImport } from './routes/api.enrollment.send-code'
 import { Route as ApiNotificationsSendGmailRouteImport } from './routes/api.notifications.send-gmail'
+import { Route as ApiPaymentsConfigRouteImport } from './routes/api.payments.config'
+import { Route as ApiPaymentsConfirmRouteImport } from './routes/api.payments.confirm'
+import { Route as ApiSimulatorSmsRouteImport } from './routes/api.simulator.sms'
 import { Route as ApiTwilioColdCallRouteImport } from './routes/api.twilio.cold-call'
 import { Route as ApiTwilioReminderJobRouteImport } from './routes/api.twilio.reminder-job'
 import { Route as ApiTwilioScheduleReminderRouteImport } from './routes/api.twilio.schedule-reminder'
 import { Route as ApiTwilioSendSmsRouteImport } from './routes/api.twilio.send-sms'
 import { Route as ApiVoiceKokoroTtsRouteImport } from './routes/api.voice.kokoro-tts'
 import { Route as DoctorPatientsPatientIdRouteImport } from './routes/doctor.patients.$patientId'
+import { Route as ApiAuthPatientCodeVerifyRouteImport } from './routes/api.auth.patient-code.verify'
 import { Route as DoctorPatientsPatientIdMedicationsRouteImport } from './routes/doctor.patients.$patientId.medications'
 import { Route as DoctorPatientsPatientIdReportRouteImport } from './routes/doctor.patients.$patientId.report'
 
@@ -127,6 +134,11 @@ const LoginRoute = LoginRouteImport.update({
 const PatientRoute = PatientRouteImport.update({
   id: '/patient',
   path: '/patient',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayVisitRoute = PayVisitRouteImport.update({
+  id: '/pay-visit',
+  path: '/pay-visit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgramsServicesRoute = ProgramsServicesRouteImport.update({
@@ -299,6 +311,16 @@ const ApiAdminPatientsRoute = ApiAdminPatientsRouteImport.update({
   path: '/api/admin/patients',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthPatientCodeRoute = ApiAuthPatientCodeRouteImport.update({
+  id: '/api/auth/patient-code',
+  path: '/api/auth/patient-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthPatientPasswordRoute = ApiAuthPatientPasswordRouteImport.update({
+  id: '/api/auth/patient-password',
+  path: '/api/auth/patient-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDoctorAvailabilityRoute = ApiDoctorAvailabilityRouteImport.update({
   id: '/api/doctor/availability',
   path: '/api/doctor/availability',
@@ -325,6 +347,21 @@ const ApiNotificationsSendGmailRoute =
     path: '/api/notifications/send-gmail',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPaymentsConfigRoute = ApiPaymentsConfigRouteImport.update({
+  id: '/api/payments/config',
+  path: '/api/payments/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaymentsConfirmRoute = ApiPaymentsConfirmRouteImport.update({
+  id: '/api/payments/confirm',
+  path: '/api/payments/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSimulatorSmsRoute = ApiSimulatorSmsRouteImport.update({
+  id: '/api/simulator/sms',
+  path: '/api/simulator/sms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTwilioColdCallRoute = ApiTwilioColdCallRouteImport.update({
   id: '/api/twilio/cold-call',
   path: '/api/twilio/cold-call',
@@ -356,6 +393,12 @@ const DoctorPatientsPatientIdRoute = DoctorPatientsPatientIdRouteImport.update({
   path: '/patients/$patientId',
   getParentRoute: () => DoctorRoute,
 } as any)
+const ApiAuthPatientCodeVerifyRoute =
+  ApiAuthPatientCodeVerifyRouteImport.update({
+    id: '/verify',
+    path: '/verify',
+    getParentRoute: () => ApiAuthPatientCodeRoute,
+  } as any)
 const DoctorPatientsPatientIdMedicationsRoute =
   DoctorPatientsPatientIdMedicationsRouteImport.update({
     id: '/medications',
@@ -382,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/for-physicians': typeof ForPhysiciansRoute
   '/login': typeof LoginRoute
   '/patient': typeof PatientRouteWithChildren
+  '/pay-visit': typeof PayVisitRoute
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
@@ -416,17 +460,23 @@ export interface FileRoutesByFullPath {
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
+  '/api/auth/patient-code': typeof ApiAuthPatientCodeRouteWithChildren
+  '/api/auth/patient-password': typeof ApiAuthPatientPasswordRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
+  '/api/payments/config': typeof ApiPaymentsConfigRoute
+  '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
   '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
+  '/api/auth/patient-code/verify': typeof ApiAuthPatientCodeVerifyRoute
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
 }
@@ -440,6 +490,7 @@ export interface FileRoutesByTo {
   '/for-patients': typeof ForPatientsRoute
   '/for-physicians': typeof ForPhysiciansRoute
   '/login': typeof LoginRoute
+  '/pay-visit': typeof PayVisitRoute
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
@@ -474,17 +525,23 @@ export interface FileRoutesByTo {
   '/patient': typeof PatientIndexRoute
   '/specialties': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
+  '/api/auth/patient-code': typeof ApiAuthPatientCodeRouteWithChildren
+  '/api/auth/patient-password': typeof ApiAuthPatientPasswordRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
+  '/api/payments/config': typeof ApiPaymentsConfigRoute
+  '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
   '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
+  '/api/auth/patient-code/verify': typeof ApiAuthPatientCodeVerifyRoute
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
 }
@@ -502,6 +559,7 @@ export interface FileRoutesById {
   '/for-physicians': typeof ForPhysiciansRoute
   '/login': typeof LoginRoute
   '/patient': typeof PatientRouteWithChildren
+  '/pay-visit': typeof PayVisitRoute
   '/programs-services': typeof ProgramsServicesRoute
   '/resources': typeof ResourcesRoute
   '/admin/ai-activity': typeof AdminAiActivityRoute
@@ -536,17 +594,23 @@ export interface FileRoutesById {
   '/patient/': typeof PatientIndexRoute
   '/specialties/': typeof SpecialtiesIndexRoute
   '/api/admin/patients': typeof ApiAdminPatientsRoute
+  '/api/auth/patient-code': typeof ApiAuthPatientCodeRouteWithChildren
+  '/api/auth/patient-password': typeof ApiAuthPatientPasswordRoute
   '/api/doctor/availability': typeof ApiDoctorAvailabilityRoute
   '/api/doctor/blocks': typeof ApiDoctorBlocksRoute
   '/api/elevenlabs/signed-url': typeof ApiElevenlabsSignedUrlRoute
   '/api/enrollment/send-code': typeof ApiEnrollmentSendCodeRoute
   '/api/notifications/send-gmail': typeof ApiNotificationsSendGmailRoute
+  '/api/payments/config': typeof ApiPaymentsConfigRoute
+  '/api/payments/confirm': typeof ApiPaymentsConfirmRoute
+  '/api/simulator/sms': typeof ApiSimulatorSmsRoute
   '/api/twilio/cold-call': typeof ApiTwilioColdCallRoute
   '/api/twilio/reminder-job': typeof ApiTwilioReminderJobRoute
   '/api/twilio/schedule-reminder': typeof ApiTwilioScheduleReminderRoute
   '/api/twilio/send-sms': typeof ApiTwilioSendSmsRoute
   '/api/voice/kokoro-tts': typeof ApiVoiceKokoroTtsRoute
   '/doctor/patients/$patientId': typeof DoctorPatientsPatientIdRouteWithChildren
+  '/api/auth/patient-code/verify': typeof ApiAuthPatientCodeVerifyRoute
   '/doctor/patients/$patientId/medications': typeof DoctorPatientsPatientIdMedicationsRoute
   '/doctor/patients/$patientId/report': typeof DoctorPatientsPatientIdReportRoute
 }
@@ -565,6 +629,7 @@ export interface FileRouteTypes {
     | '/for-physicians'
     | '/login'
     | '/patient'
+    | '/pay-visit'
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
@@ -599,17 +664,23 @@ export interface FileRouteTypes {
     | '/patient/'
     | '/specialties/'
     | '/api/admin/patients'
+    | '/api/auth/patient-code'
+    | '/api/auth/patient-password'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
+    | '/api/payments/config'
+    | '/api/payments/confirm'
+    | '/api/simulator/sms'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
     | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
+    | '/api/auth/patient-code/verify'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
   fileRoutesByTo: FileRoutesByTo
@@ -623,6 +694,7 @@ export interface FileRouteTypes {
     | '/for-patients'
     | '/for-physicians'
     | '/login'
+    | '/pay-visit'
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
@@ -657,17 +729,23 @@ export interface FileRouteTypes {
     | '/patient'
     | '/specialties'
     | '/api/admin/patients'
+    | '/api/auth/patient-code'
+    | '/api/auth/patient-password'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
+    | '/api/payments/config'
+    | '/api/payments/confirm'
+    | '/api/simulator/sms'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
     | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
+    | '/api/auth/patient-code/verify'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
   id:
@@ -684,6 +762,7 @@ export interface FileRouteTypes {
     | '/for-physicians'
     | '/login'
     | '/patient'
+    | '/pay-visit'
     | '/programs-services'
     | '/resources'
     | '/admin/ai-activity'
@@ -718,17 +797,23 @@ export interface FileRouteTypes {
     | '/patient/'
     | '/specialties/'
     | '/api/admin/patients'
+    | '/api/auth/patient-code'
+    | '/api/auth/patient-password'
     | '/api/doctor/availability'
     | '/api/doctor/blocks'
     | '/api/elevenlabs/signed-url'
     | '/api/enrollment/send-code'
     | '/api/notifications/send-gmail'
+    | '/api/payments/config'
+    | '/api/payments/confirm'
+    | '/api/simulator/sms'
     | '/api/twilio/cold-call'
     | '/api/twilio/reminder-job'
     | '/api/twilio/schedule-reminder'
     | '/api/twilio/send-sms'
     | '/api/voice/kokoro-tts'
     | '/doctor/patients/$patientId'
+    | '/api/auth/patient-code/verify'
     | '/doctor/patients/$patientId/medications'
     | '/doctor/patients/$patientId/report'
   fileRoutesById: FileRoutesById
@@ -746,6 +831,7 @@ export interface RootRouteChildren {
   ForPhysiciansRoute: typeof ForPhysiciansRoute
   LoginRoute: typeof LoginRoute
   PatientRoute: typeof PatientRouteWithChildren
+  PayVisitRoute: typeof PayVisitRoute
   ProgramsServicesRoute: typeof ProgramsServicesRoute
   ResourcesRoute: typeof ResourcesRoute
   ApiSlotsRoute: typeof ApiSlotsRoute
@@ -754,11 +840,16 @@ export interface RootRouteChildren {
   StaffReviewsRoute: typeof StaffReviewsRoute
   SpecialtiesIndexRoute: typeof SpecialtiesIndexRoute
   ApiAdminPatientsRoute: typeof ApiAdminPatientsRoute
+  ApiAuthPatientCodeRoute: typeof ApiAuthPatientCodeRouteWithChildren
+  ApiAuthPatientPasswordRoute: typeof ApiAuthPatientPasswordRoute
   ApiDoctorAvailabilityRoute: typeof ApiDoctorAvailabilityRoute
   ApiDoctorBlocksRoute: typeof ApiDoctorBlocksRoute
   ApiElevenlabsSignedUrlRoute: typeof ApiElevenlabsSignedUrlRoute
   ApiEnrollmentSendCodeRoute: typeof ApiEnrollmentSendCodeRoute
   ApiNotificationsSendGmailRoute: typeof ApiNotificationsSendGmailRoute
+  ApiPaymentsConfigRoute: typeof ApiPaymentsConfigRoute
+  ApiPaymentsConfirmRoute: typeof ApiPaymentsConfirmRoute
+  ApiSimulatorSmsRoute: typeof ApiSimulatorSmsRoute
   ApiTwilioColdCallRoute: typeof ApiTwilioColdCallRoute
   ApiTwilioReminderJobRoute: typeof ApiTwilioReminderJobRoute
   ApiTwilioScheduleReminderRoute: typeof ApiTwilioScheduleReminderRoute
@@ -850,6 +941,13 @@ declare module '@tanstack/react-router' {
       path: '/patient'
       fullPath: '/patient'
       preLoaderRoute: typeof PatientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay-visit': {
+      id: '/pay-visit'
+      path: '/pay-visit'
+      fullPath: '/pay-visit'
+      preLoaderRoute: typeof PayVisitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/programs-services': {
@@ -1090,6 +1188,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPatientsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/patient-code': {
+      id: '/api/auth/patient-code'
+      path: '/api/auth/patient-code'
+      fullPath: '/api/auth/patient-code'
+      preLoaderRoute: typeof ApiAuthPatientCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/patient-password': {
+      id: '/api/auth/patient-password'
+      path: '/api/auth/patient-password'
+      fullPath: '/api/auth/patient-password'
+      preLoaderRoute: typeof ApiAuthPatientPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/doctor/availability': {
       id: '/api/doctor/availability'
       path: '/api/doctor/availability'
@@ -1123,6 +1235,27 @@ declare module '@tanstack/react-router' {
       path: '/api/notifications/send-gmail'
       fullPath: '/api/notifications/send-gmail'
       preLoaderRoute: typeof ApiNotificationsSendGmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/config': {
+      id: '/api/payments/config'
+      path: '/api/payments/config'
+      fullPath: '/api/payments/config'
+      preLoaderRoute: typeof ApiPaymentsConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/confirm': {
+      id: '/api/payments/confirm'
+      path: '/api/payments/confirm'
+      fullPath: '/api/payments/confirm'
+      preLoaderRoute: typeof ApiPaymentsConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/simulator/sms': {
+      id: '/api/simulator/sms'
+      path: '/api/simulator/sms'
+      fullPath: '/api/simulator/sms'
+      preLoaderRoute: typeof ApiSimulatorSmsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/twilio/cold-call': {
@@ -1166,6 +1299,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/doctor/patients/$patientId'
       preLoaderRoute: typeof DoctorPatientsPatientIdRouteImport
       parentRoute: typeof DoctorRoute
+    }
+    '/api/auth/patient-code/verify': {
+      id: '/api/auth/patient-code/verify'
+      path: '/verify'
+      fullPath: '/api/auth/patient-code/verify'
+      preLoaderRoute: typeof ApiAuthPatientCodeVerifyRouteImport
+      parentRoute: typeof ApiAuthPatientCodeRoute
     }
     '/doctor/patients/$patientId/medications': {
       id: '/doctor/patients/$patientId/medications'
@@ -1281,6 +1421,17 @@ const PatientRouteChildren: PatientRouteChildren = {
 const PatientRouteWithChildren =
   PatientRoute._addFileChildren(PatientRouteChildren)
 
+interface ApiAuthPatientCodeRouteChildren {
+  ApiAuthPatientCodeVerifyRoute: typeof ApiAuthPatientCodeVerifyRoute
+}
+
+const ApiAuthPatientCodeRouteChildren: ApiAuthPatientCodeRouteChildren = {
+  ApiAuthPatientCodeVerifyRoute: ApiAuthPatientCodeVerifyRoute,
+}
+
+const ApiAuthPatientCodeRouteWithChildren =
+  ApiAuthPatientCodeRoute._addFileChildren(ApiAuthPatientCodeRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
@@ -1294,6 +1445,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForPhysiciansRoute: ForPhysiciansRoute,
   LoginRoute: LoginRoute,
   PatientRoute: PatientRouteWithChildren,
+  PayVisitRoute: PayVisitRoute,
   ProgramsServicesRoute: ProgramsServicesRoute,
   ResourcesRoute: ResourcesRoute,
   ApiSlotsRoute: ApiSlotsRoute,
@@ -1302,11 +1454,16 @@ const rootRouteChildren: RootRouteChildren = {
   StaffReviewsRoute: StaffReviewsRoute,
   SpecialtiesIndexRoute: SpecialtiesIndexRoute,
   ApiAdminPatientsRoute: ApiAdminPatientsRoute,
+  ApiAuthPatientCodeRoute: ApiAuthPatientCodeRouteWithChildren,
+  ApiAuthPatientPasswordRoute: ApiAuthPatientPasswordRoute,
   ApiDoctorAvailabilityRoute: ApiDoctorAvailabilityRoute,
   ApiDoctorBlocksRoute: ApiDoctorBlocksRoute,
   ApiElevenlabsSignedUrlRoute: ApiElevenlabsSignedUrlRoute,
   ApiEnrollmentSendCodeRoute: ApiEnrollmentSendCodeRoute,
   ApiNotificationsSendGmailRoute: ApiNotificationsSendGmailRoute,
+  ApiPaymentsConfigRoute: ApiPaymentsConfigRoute,
+  ApiPaymentsConfirmRoute: ApiPaymentsConfirmRoute,
+  ApiSimulatorSmsRoute: ApiSimulatorSmsRoute,
   ApiTwilioColdCallRoute: ApiTwilioColdCallRoute,
   ApiTwilioReminderJobRoute: ApiTwilioReminderJobRoute,
   ApiTwilioScheduleReminderRoute: ApiTwilioScheduleReminderRoute,

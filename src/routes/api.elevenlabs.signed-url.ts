@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeOutboundApiRequest } from "@/lib/api-auth";
+import { authorizeSignedInRequest } from "@/lib/api-auth";
 import { createElevenLabsSignedUrl, SignedUrlError } from "@/lib/voice/create-signed-url";
 
 async function signedUrlGet({ request }: { request: Request }) {
-  const auth = authorizeOutboundApiRequest(request);
+  const auth = await authorizeSignedInRequest(request);
   if (!auth.authorized) {
     return Response.json({ error: auth.reason || "Unauthorized" }, { status: 401 });
   }

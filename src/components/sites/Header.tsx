@@ -164,7 +164,7 @@ export function Header() {
               />
             </div>
             <Button asChild size="pill" className="hidden md:inline-flex">
-              <Link to="/book-appointment">Request Appointment</Link>
+              <Link to="/pay-visit">Pay for a visit</Link>
             </Button>
 
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -187,7 +187,7 @@ export function Header() {
                       { label: "Find a Doctor", to: "/find-a-doctor" },
                       { label: "Specialties", to: "/specialties" },
                       { label: "Programs & Services", to: "/programs-services" },
-                      { label: "Book Appointment", to: "/book-appointment" },
+                      { label: "Pay for a visit", to: "/pay-visit" },
                     ]}
                     onNavigate={() => setMobileOpen(false)}
                   />
@@ -209,8 +209,8 @@ export function Header() {
                     onNavigate={() => setMobileOpen(false)}
                   />
                   <Button asChild size="pill" className="w-full">
-                    <Link to="/book-appointment" onClick={() => setMobileOpen(false)}>
-                      Book Appointment
+                    <Link to="/pay-visit" onClick={() => setMobileOpen(false)}>
+                      Pay for a visit
                     </Link>
                   </Button>
                 </div>

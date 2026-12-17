@@ -22,6 +22,8 @@ export function PageView({ parsed }: { parsed: ParsedUrl }) {
       return <PortalHome visit={visit} />;
     case "enroll":
       return <Enroll code={parsed.search.get("code") ?? ""} />;
+    case "visit-pay":
+      return <VisitPay />;
     case "ticket":
       return parsed.param === visit.ticket ? <TicketPage visit={visit} /> : <NotFound parsed={parsed} />;
     case "reschedule":
@@ -98,6 +100,7 @@ function NewTab() {
           { label: "Gura portal", url: urls.portal() },
           { label: "My balance", url: urls.balance() },
           { label: "Activate", url: `${PORTAL}/enroll` },
+          { label: "Pay for a visit", url: `${PORTAL}/pay-visit` },
         ].map((shortcut) => (
           <button key={shortcut.label} type="button" onClick={() => openUrl(shortcut.url)} className="flex flex-col items-center gap-2 text-[12px]">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#f1f3f4] dark:bg-[#303134]"><img src={GURA.logo} alt="" className="h-8 w-8 rounded bg-white object-contain" /></span>
@@ -149,6 +152,28 @@ function PortalHome({ visit }: { visit: Visit }) {
         ))}
       </div>
       {!owner.live ? <p className="mt-3 text-[11px] text-[#6b7c76]">Demo patient: sign in on the lock screen to personalise this portal.</p> : null}
+    </PortalShell>
+  );
+}
+
+function VisitPay() {
+  const owner = useOwner();
+  const mainApp = (import.meta.env["VITE_MAIN_APP_URL"] as string | undefined) ?? "http://localhost:3001";
+  return (
+    <PortalShell title="Pay for a visit">
+      <Card>
+        <p className="text-[13px] text-[#4a5a55]">
+          {owner.live
+            ? `${owner.firstName}, this phone only opens the hospital payment page for a patient who has already signed up.`
+            : "This phone does not register new patients. Sign in on the lock screen with an account that was activated at the hospital, then pay on the hospital portal."}
+        </p>
+        <div className="mt-4">
+          <PrimaryButton onClick={() => window.open(`${mainApp}/pay-visit`, "_blank", "noopener")} disabled={!owner.live}>
+            Open hospital payment <ExternalLink className="h-4 w-4" />
+          </PrimaryButton>
+        </div>
+        {!owner.live ? <p className="mt-3 text-[11px] text-[#6b7c76]">The button stays off until a registered patient is signed in.</p> : null}
+      </Card>
     </PortalShell>
   );
 }
@@ -360,6 +385,10 @@ function Pay({ visit, reference }: { visit: Visit; reference: string }) {
 
   return (
     <PortalShell title={isLab ? "Pay for lab tests" : "Pay for medicine"}>
+      <p className="mb-3 rounded-lg bg-[#fff6e8] px-3 py-2 text-[12px] text-[#7a5b12]">
+        Scenario preview only. This does not charge M-Pesa and does not issue a hospital ticket.
+        {owner.live ? " A registered patient pays for a visit on the hospital portal." : " Sign in as a patient who has signed up at the hospital. This phone does not create patient records."}
+      </p>
       <Card>
         <p className="text-[12px] text-[#6b7c76]">Ticket {visit.ticket} · Ref {reference}</p>
         <ul className="mt-2 divide-y divide-[#eef1f0] text-[14px]">

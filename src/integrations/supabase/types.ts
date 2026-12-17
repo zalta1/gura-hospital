@@ -573,6 +573,111 @@ export type Database = {
           },
         ];
       };
+      visit_tariffs: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          description: string;
+          amount_ksh: number;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          name: string;
+          description: string;
+          amount_ksh: number;
+          active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          name?: string;
+          description?: string;
+          amount_ksh?: number;
+          active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      visit_payments: {
+        Row: {
+          id: string;
+          patient_id: string;
+          tariff_id: string;
+          amount_ksh: number;
+          provider: "test" | "mpesa";
+          status: "pending" | "succeeded" | "failed" | "cancelled";
+          provider_reference: string | null;
+          client_secret_hash: string;
+          checkout_by: string | null;
+          failure_reason: string | null;
+          created_at: string;
+          settled_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          patient_id: string;
+          tariff_id: string;
+          amount_ksh: number;
+          provider: "test" | "mpesa";
+          status?: "pending" | "succeeded" | "failed" | "cancelled";
+          provider_reference?: string | null;
+          client_secret_hash: string;
+          checkout_by?: string | null;
+          failure_reason?: string | null;
+          created_at?: string;
+          settled_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          patient_id?: string;
+          tariff_id?: string;
+          amount_ksh?: number;
+          provider?: "test" | "mpesa";
+          status?: "pending" | "succeeded" | "failed" | "cancelled";
+          provider_reference?: string | null;
+          client_secret_hash?: string;
+          checkout_by?: string | null;
+          failure_reason?: string | null;
+          created_at?: string;
+          settled_at?: string | null;
+        };
+        Relationships: [];
+      };
+      visit_tickets: {
+        Row: {
+          id: string;
+          public_code: string;
+          patient_id: string;
+          payment_id: string;
+          tariff_id: string;
+          status: string;
+          issued_at: string;
+        };
+        Insert: {
+          id?: string;
+          public_code: string;
+          patient_id: string;
+          payment_id: string;
+          tariff_id: string;
+          status?: string;
+          issued_at?: string;
+        };
+        Update: {
+          id?: string;
+          public_code?: string;
+          patient_id?: string;
+          payment_id?: string;
+          tariff_id?: string;
+          status?: string;
+          issued_at?: string;
+        };
+        Relationships: [];
+      };
       emergency_flags: {
         Row: {
           id: string;
@@ -647,6 +752,38 @@ export type Database = {
       is_admin_or_staff: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      begin_visit_checkout: {
+        Args: {
+          p_tariff_id: string;
+          p_phone: string;
+          p_national_id: string;
+          p_checkout_code?: string | null;
+        };
+        Returns: {
+          payment_id: string;
+          client_secret: string;
+          amount_ksh: number;
+          tariff_name: string;
+        }[];
+      };
+      issue_visit_checkout_code: {
+        Args: { p_patient_id: string };
+        Returns: { checkout_code: string; expires_at: string }[];
+      };
+      settle_visit_payment: {
+        Args: {
+          p_payment_id: string;
+          p_client_secret: string;
+          p_provider_reference: string;
+        };
+        Returns: {
+          ticket_id: string;
+          public_code: string;
+          amount_ksh: number;
+          tariff_name: string;
+          issued_at: string;
+        }[];
       };
     };
     Enums: {
